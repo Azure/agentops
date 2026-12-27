@@ -487,7 +487,10 @@ Release. Its Marketplace stable publish uses the separate protected
 `marketplace-release` environment; this does not change Python publishing.
 The tag publishes Python **before Marketplace approval**. A human must approve
 `marketplace-release`; do not bypass that gate. GitHub Release creation waits
-for successful Marketplace publication.
+for successful Marketplace publication. After the GitHub Release exists, the
+`refresh-docs` job dispatches `deploy-docs.yml` so the documentation site shows
+the new tag. The `release` trigger in that workflow cannot do this, because
+events created with `GITHUB_TOKEN` do not start other workflows.
 
 **Workflow file**: `.github/workflows/release.yml`
 
@@ -504,8 +507,9 @@ flowchart TD
     publishPypi["publish-pypi<br/><i>Publishes to PyPI immediately</i><br/>Trusted Publishing (OIDC, no token)<br/>environment: release (no protection rules)"]
     vsix["publish-vsix<br/><i>Stable Marketplace publish</i><br/>marketplace-release: review + Entra OIDC"]
     ghRelease["github-release<br/><i>Creates GitHub Release with artifacts</i><br/>Auto-generated release notes"]
+    refreshDocs["refresh-docs<br/><i>Dispatches deploy-docs.yml</i><br/>Updates the site's Latest Release badge"]
 
-    tag --> build --> publishTest --> verifyTest --> publishPypi --> vsix --> ghRelease
+    tag --> build --> publishTest --> verifyTest --> publishPypi --> vsix --> ghRelease --> refreshDocs
 
     classDef gate fill:#fff3cd,stroke:#856404,color:#000;
     class tag gate;

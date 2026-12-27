@@ -325,3 +325,23 @@ jobs:
             --repo "${{ github.repository }}" \
             --title "$TAG" \
             --generate-notes
+
+  # Rebuild the documentation site so its "Latest Release" badge shows the new tag.
+  # The release above is created with GITHUB_TOKEN, and events created by that
+  # token do not start other workflows, so the `release` trigger in
+  # deploy-docs.yml never fires for automated releases. A workflow_dispatch is
+  # the documented exception. This job holds only `actions: write`, so the job
+  # that holds `contents: write` does not also get permission to start workflows.
+  refresh-docs:
+    needs: github-release
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Rebuild documentation site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run deploy-docs.yml \
+            --repo "${{ github.repository }}" \
+            --ref develop
