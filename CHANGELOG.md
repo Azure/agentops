@@ -5,6 +5,12 @@ This format follows [Keep a Changelog](https://keepachangelog.com/) and adheres 
 
 ## [Unreleased]
 
+### Fixed
+- **Documentation site shows the latest release after automated releases.**
+  `release.yml` now dispatches `deploy-docs.yml` after it creates the GitHub
+  release. Releases created with `GITHUB_TOKEN` do not start the `release`
+  trigger, so the site's "Latest Release" badge stayed on the previous tag.
+
 ## [0.16.2] - 2026-11-06
 
 ### Changed

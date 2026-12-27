@@ -374,6 +374,11 @@ def test_python_publishing_and_github_release_contracts_stay_intact():
         assert any(_is_action(step, "pypa/gh-action-pypi-publish") for step in job["steps"])
     assert release["publish-vsix"]["needs"] == ["build", "publish-pypi"]
     assert release["github-release"]["needs"] == ["publish-pypi", "publish-vsix"]
+    refresh_docs = release["refresh-docs"]
+    assert refresh_docs["needs"] == "github-release"
+    assert refresh_docs["permissions"] == {"actions": "write"}
+    assert "gh workflow run deploy-docs.yml" in refresh_docs["steps"][0]["run"]
+    assert "--ref develop" in refresh_docs["steps"][0]["run"]
     cut_release = (ROOT / ".github" / "workflows" / "cut-release.yml").read_text(encoding="utf-8")
     assert "secrets.RELEASE_PAT" in cut_release
 
