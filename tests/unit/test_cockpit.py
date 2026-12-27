@@ -1930,7 +1930,7 @@ def test_version_history_names_changes_vs_previous_run(tmp_path: Path):
     assert first["regressed"] is False
 
     fields = {c["field"] for c in second["changed_inputs"]}
-    assert fields == {"agent_version", "model"}
+    assert fields == {"system_prompt", "model"}
     assert second["regressed"] is True
 
 
@@ -2350,4 +2350,4 @@ def test_version_history_shown_even_when_nothing_regressed(tmp_path: Path):
 
     second = runs[1]
     assert second["regressed"] is False
-    assert any(c["field"] == "agent_version" for c in second["changed_inputs"])
+    assert any(c["field"] == "system_prompt" for c in second["changed_inputs"])

@@ -15,9 +15,8 @@ This format follows [Keep a Changelog](https://keepachangelog.com/) and adheres 
   Cockpit now say "Changed between runs: the agent version changed
   (travel-agent:1 → travel-agent:2)" instead of "Likely cause: the system
   prompt changed". AgentOps never compared the agent's instructions, so the
-  old wording presented a guess as a cause. The `changed_inputs` entry for
-  this case now uses `field: "agent_version"` instead of `"system_prompt"`.
-  Gates and exit codes are unchanged.
+  old wording presented a guess as a cause. Only the text changed. The
+  `changed_inputs` field name, gates, and exit codes are unchanged.
 
 ## [0.16.2] - 2026-11-06
 

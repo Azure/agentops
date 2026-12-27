@@ -10,9 +10,9 @@ tree access, no network calls, no LLM calls, per the feature's determinism
 requirement.
 
 Caveat: an agent change is only detected via a ``name:version`` (or hosted
-``/versions/<n>``) bump (see ``_target_changes``), reported as an
-``agent_version`` entry in ``changed_inputs``. No instructions text or
-content hash is captured on ``RunResult``, so a version bump is never
+``/versions/<n>``) bump (see ``_target_changes``). Its ``changed_inputs``
+entry keeps ``field="system_prompt"`` for schema compatibility, but its text
+names only the version change. No instructions text or content hash is captured on ``RunResult``, so a version bump is never
 attributed to a specific cause (prompt, model, tools, or code), and editing
 an agent's content without publishing a new version produces no entry.
 The output therefore lists what changed between runs, not a proven cause.
@@ -37,7 +37,7 @@ from agentops.pipeline.commit_info import commit_exists_locally
 _TRACKED_CONFIG_FIELDS = ("dataset", "evaluators", "thresholds")
 
 _SUGGESTION_LABELS: Dict[str, str] = {
-    "agent_version": "agent version change (instructions, model, tools, or code)",
+    "system_prompt": "agent version change (instructions, model, tools, or code)",
     "model": "model change",
     "dataset": "dataset change",
     "evaluators": "evaluator-set change",
@@ -206,7 +206,7 @@ def _target_changes(from_run: RunResult, to_run: RunResult) -> List[ChangedInput
         to_value = _format_name_version(to_target.name, to_target.version)
         changes.append(
             ChangedInput(
-                field="agent_version",
+                field="system_prompt",
                 description=f"the agent version changed ({from_value} → {to_value})",
                 from_value=from_value,
                 to_value=to_value,

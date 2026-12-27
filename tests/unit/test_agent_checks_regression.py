@@ -410,7 +410,7 @@ def test_attribution_uses_the_true_immediately_preceding_run_across_a_version_ch
     # diffed against the true immediately-preceding run.
     assert insight["from_commit"]["sha"] == "2" * 40
     fields = {c["field"] for c in insight["changed_inputs"]}
-    assert "agent_version" in fields
+    assert "system_prompt" in fields
 
 
 def test_first_run_after_a_version_bump_is_a_known_accepted_gap_in_doctor() -> None:

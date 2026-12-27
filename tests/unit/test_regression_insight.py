@@ -78,7 +78,7 @@ def test_prompt_version_change_is_detected():
     changes = regression_insight.build_changed_inputs(from_run, to_run)
 
     assert len(changes) == 1
-    assert changes[0].field == "agent_version"
+    assert changes[0].field == "system_prompt"
     assert changes[0].from_value == "greeter:3"
     assert changes[0].to_value == "greeter:4"
 
@@ -134,7 +134,7 @@ def test_multiple_simultaneous_changes_are_all_listed():
     changes = regression_insight.build_changed_inputs(from_run, to_run)
 
     fields = {c.field for c in changes}
-    assert fields == {"agent_version", "model"}
+    assert fields == {"system_prompt", "model"}
 
 
 # ---------------------------------------------------------------------------
