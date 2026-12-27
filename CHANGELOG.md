@@ -10,6 +10,14 @@ This format follows [Keep a Changelog](https://keepachangelog.com/) and adheres 
   `release.yml` now dispatches `deploy-docs.yml` after it creates the GitHub
   release. Releases created with `GITHUB_TOKEN` do not start the `release`
   trigger, so the site's "Latest Release" badge stayed on the previous tag.
+- **Regression insight no longer claims an unverified prompt change (#535).**
+  When the agent version changes between two runs, `report.md`, Doctor, and
+  Cockpit now say "Changed between runs: the agent version changed
+  (travel-agent:1 → travel-agent:2)" instead of "Likely cause: the system
+  prompt changed". AgentOps never compared the agent's instructions, so the
+  old wording presented a guess as a cause. The `changed_inputs` entry for
+  this case now uses `field: "agent_version"` instead of `"system_prompt"`.
+  Gates and exit codes are unchanged.
 
 ## [0.16.2] - 2026-11-06
 

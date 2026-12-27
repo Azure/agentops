@@ -195,7 +195,7 @@ def test_regression_check_attaches_insight_when_both_runs_have_commit_metadata(t
     assert "insight" in finding.evidence
     assert finding.evidence["insight"]["regressed_metrics"][0]["metric"] == "accuracy"
     assert "gpt-4o" in finding.recommendation and "gpt-4o-mini" in finding.recommendation
-    assert "prompt" in finding.recommendation
+    assert "agent version change" in finding.recommendation
 
 
 def test_regression_check_insight_carries_report_url_when_published_present_and_absent(
@@ -410,7 +410,7 @@ def test_attribution_uses_the_true_immediately_preceding_run_across_a_version_ch
     # diffed against the true immediately-preceding run.
     assert insight["from_commit"]["sha"] == "2" * 40
     fields = {c["field"] for c in insight["changed_inputs"]}
-    assert "system_prompt" in fields
+    assert "agent_version" in fields
 
 
 def test_first_run_after_a_version_bump_is_a_known_accepted_gap_in_doctor() -> None:

@@ -146,7 +146,7 @@ def test_report_renders_regression_insight_section_when_present():
             ],
             explanation=(
                 "Run aaaaaaa → bbbbbbb: accuracy dropped from 0.91 to 0.79. "
-                "Likely cause: the model changed from gpt-4o to gpt-4o-mini."
+                "Changed between runs: the model changed from gpt-4o to gpt-4o-mini."
             ),
             suggested_action="Review the model change; consider reverting it.",
             commits_available_locally=False,
