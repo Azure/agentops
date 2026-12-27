@@ -1,4 +1,4 @@
-# AgentOps Toolkit — Staging (TestPyPI + VSIX Artifact)
+# AgentOps Accelerator — Staging (TestPyPI + VSIX Artifact)
 #
 # Workflows:
 #   1. ci.yml          — Lint + test on every push/PR; VSIX build validation

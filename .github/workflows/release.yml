@@ -1,4 +1,4 @@
-# AgentOps Toolkit — Production Release (PyPI + VSIX Stable)
+# AgentOps Accelerator — Production Release (PyPI + VSIX Stable)
 #
 # Workflows:
 #   1. ci.yml          — Lint + test on every push/PR; VSIX build validation

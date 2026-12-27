@@ -5,6 +5,13 @@ This format follows [Keep a Changelog](https://keepachangelog.com/) and adheres 
 
 ## [Unreleased]
 
+### Changed
+- **Shorter release guide for maintainers.** `docs/release-process.md` starts
+  with a "Release at a glance" table. Its checklist now says to sync `main`
+  into `develop` before you cut a release, because Dependabot security updates
+  always go to `main`. Release workflow comments use the AgentOps Accelerator
+  name in place of the retired "Toolkit" name.
+
 ### Fixed
 - **Documentation site shows the latest release after automated releases.**
   `release.yml` now dispatches `deploy-docs.yml` after it creates the GitHub

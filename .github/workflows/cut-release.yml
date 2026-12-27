@@ -1,4 +1,4 @@
-# AgentOps Toolkit — Cut Release
+# AgentOps Accelerator — Cut Release
 #
 # Workflows:
 #   1. ci.yml          — Lint + test on every push/PR; VSIX build validation
