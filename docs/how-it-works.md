@@ -736,8 +736,13 @@ the same agent.
 For an explicit `--baseline` comparison, this explanation is a
 "Regression Insight" section appended to `report.md`, listing every
 metric that regressed (not just the worst one) and explaining what
-changed between the two commits (system prompt, model, dataset,
-evaluators, or thresholds) with a suggested corrective action. When
+changed between the two commits (agent version, model, dataset,
+evaluators, or thresholds) with a suggested corrective action. The
+section lists these as "Changed between runs", not as a proven cause: an
+agent version bump is reported as such (for example `travel-agent:1 →
+travel-agent:2`) because AgentOps does not yet compare the agent's
+instructions or code, so it cannot tell whether the prompt, the model,
+the tools, or the code changed inside that version. When
 either run was published to Foundry (`execution: cloud`, or local
 `publish: true`), the section also links out to its Evaluations page.
 Doctor's rolling regression check surfaces the same explanation

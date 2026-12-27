@@ -9,11 +9,13 @@ Comparisons are made purely from fields already recorded on each run's
 tree access, no network calls, no LLM calls, per the feature's determinism
 requirement.
 
-Caveat: a Foundry prompt-agent system-prompt change is only detected via a
-``name:version`` bump (see ``_target_changes``) - editing a prompt's content
-without publishing a new version produces no ``system_prompt`` entry in
-``changed_inputs``, since no prompt text or content hash is captured on
-``RunResult`` to diff against.
+Caveat: an agent change is only detected via a ``name:version`` (or hosted
+``/versions/<n>``) bump (see ``_target_changes``). Its ``changed_inputs``
+entry keeps ``field="system_prompt"`` for schema compatibility, but its text
+names only the version change. No instructions text or content hash is captured on ``RunResult``, so a version bump is never
+attributed to a specific cause (prompt, model, tools, or code), and editing
+an agent's content without publishing a new version produces no entry.
+The output therefore lists what changed between runs, not a proven cause.
 """
 
 from __future__ import annotations
@@ -35,7 +37,7 @@ from agentops.pipeline.commit_info import commit_exists_locally
 _TRACKED_CONFIG_FIELDS = ("dataset", "evaluators", "thresholds")
 
 _SUGGESTION_LABELS: Dict[str, str] = {
-    "system_prompt": "prompt change",
+    "system_prompt": "agent version change (instructions, model, tools, or code)",
     "model": "model change",
     "dataset": "dataset change",
     "evaluators": "evaluator-set change",
@@ -205,7 +207,7 @@ def _target_changes(from_run: RunResult, to_run: RunResult) -> List[ChangedInput
         changes.append(
             ChangedInput(
                 field="system_prompt",
-                description="the system prompt changed",
+                description=f"the agent version changed ({from_value} → {to_value})",
                 from_value=from_value,
                 to_value=to_value,
             )
@@ -284,7 +286,7 @@ def _config_changes(from_run: RunResult, to_run: RunResult) -> List[ChangedInput
 def build_changed_inputs(from_run: RunResult, to_run: RunResult) -> List[ChangedInput]:
     """Deterministically list every tracked field that differs between two runs.
 
-    Compares the evaluated agent's target (system prompt version, model
+    Compares the evaluated agent's target (agent name/version, model
     deployment) and tracked run configuration (dataset, evaluators,
     thresholds). Returns an empty list when nothing tracked changed.
     """
@@ -320,8 +322,11 @@ def _explanation(
     if not changed_inputs:
         return base
 
-    cause = _join_with_and([c.description for c in changed_inputs])
-    return f"{base} Likely cause: {cause}."
+    # Worded as what changed, not as a cause: nothing here inspects the
+    # agent's instructions or code, so attributing the regression would be
+    # an unverified guess.
+    changes = _join_with_and([c.description for c in changed_inputs])
+    return f"{base} Changed between runs: {changes}."
 
 
 def _suggested_action(changed_inputs: List[ChangedInput]) -> Optional[str]:
@@ -329,8 +334,11 @@ def _suggested_action(changed_inputs: List[ChangedInput]) -> Optional[str]:
         return None
     labels = [_SUGGESTION_LABELS.get(c.field, f"{c.field} change") for c in changed_inputs]
     if len(labels) == 1:
-        return f"Review the {labels[0]} to confirm it's the cause, and revert it if so."
-    return f"Review the {_join_with_and(labels)}; consider reverting one at a time to isolate the cause."
+        return f"Review the {labels[0]} to check whether it caused the regression, and revert it if so."
+    return (
+        f"Review the {_join_with_and(labels)} to find which one caused the regression. "
+        "Consider reverting them one at a time to isolate it."
+    )
 
 
 # Matches the `/versions/<version>` segment a Foundry hosted-agent URL
