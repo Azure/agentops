@@ -1,4 +1,4 @@
-# AgentOps Toolkit — Reusable Build Workflow
+# AgentOps Accelerator — Reusable Build Workflow
 #
 # Workflows:
 #   1. ci.yml          — Lint + test on every push/PR; build VSIX validation

@@ -61,7 +61,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
-      - name: Install AgentOps Toolkit (this branch)
+      - name: Install AgentOps Accelerator (this branch)
         run: |
           # Use the in-tree code so this job stays in lockstep with the
           # template under src/agentops/templates/workflows/.

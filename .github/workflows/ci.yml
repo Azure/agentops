@@ -1,4 +1,4 @@
-# AgentOps Toolkit — CI/CD Pipelines
+# AgentOps Accelerator — CI/CD Pipelines
 #
 # Workflows:
 #   1. ci.yml          — Lint + changelog guard + test on every push/PR; publish dev builds to TestPyPI on develop; VSIX build validation
