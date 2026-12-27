@@ -15,6 +15,10 @@ This format follows [Keep a Changelog](https://keepachangelog.com/) and adheres 
   name in place of the retired "Toolkit" name.
 - **Dependency refresh in `uv.lock` (#551, #555).** `opentelemetry-api` moves
   from 1.45.1 to 1.45.2 and `filelock` from 4.2.1 to 4.3.0.
+- **Build and CI dependency refresh.** The dev extra allows
+  `azure-mgmt-cognitiveservices` below 16.0. The docs site uses
+  `mkdocs-material` 9.8.3. CI uses `astral-sh/setup-uv` 10.4.2 and
+  `actions/setup-node` 7.2.0. The installed package does not change.
 
 ### Fixed
 - **Documentation site shows the latest release after automated releases.**
