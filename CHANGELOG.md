@@ -5,6 +5,8 @@ This format follows [Keep a Changelog](https://keepachangelog.com/) and adheres 
 
 ## [Unreleased]
 
+## [0.16.3] - 2026-12-27
+
 ### Changed
 - **Shorter release guide for maintainers.** `docs/release-process.md` starts
   with a "Release at a glance" table. Its checklist now says to sync `main`
