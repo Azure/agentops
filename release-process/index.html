@@ -82,7 +82,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#gitops-guide-building-and-releasing-agentops-toolkit" class="md-skip">
+        <a href="#gitops-guide-building-and-releasing-agentops-accelerator" class="md-skip">
           Skip to content
         </a>
       
@@ -1344,6 +1344,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#release-at-a-glance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Release at a glance
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#table-of-contents" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1607,6 +1618,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#release-at-a-glance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Release at a glance
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#table-of-contents" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1791,8 +1813,71 @@
   
 
 
-<h1 id="gitops-guide-building-and-releasing-agentops-toolkit">GitOps Guide: Building and Releasing AgentOps Toolkit<a class="headerlink" href="#gitops-guide-building-and-releasing-agentops-toolkit" title="Permanent link">&para;</a></h1>
+<h1 id="gitops-guide-building-and-releasing-agentops-accelerator">GitOps Guide: Building and Releasing AgentOps Accelerator<a class="headerlink" href="#gitops-guide-building-and-releasing-agentops-accelerator" title="Permanent link">&para;</a></h1>
 <p>This guide is a comprehensive instruction manual for engineers working on the <strong>agentops-accelerator</strong> project. It covers the full GitOps lifecycle - from setting up your development environment, through the branching model and CI pipeline, to staging and production releases.</p>
+<h2 id="release-at-a-glance">Release at a glance<a class="headerlink" href="#release-at-a-glance" title="Permanent link">&para;</a></h2>
+<p>The short version of <a href="#9-production-release-pipeline-pypi">Section 9</a>. Use the
+<a href="#12-release-checklist">Release Checklist</a> while you work.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Step</th>
+<th>What you do</th>
+<th>What runs automatically</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Sync <code>develop</code></td>
+<td>Check <code>git log --oneline origin/develop..origin/main</code>. If it lists commits (usually Dependabot security updates, which always target <code>main</code>), merge <code>main</code> into <code>develop</code> through a PR.</td>
+<td>Nothing</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Merge fixes</td>
+<td>Merge feature and fix PRs into <code>develop</code>. Each one adds a line under <code>## [Unreleased]</code> in <code>CHANGELOG.md</code>.</td>
+<td><code>ci.yml</code> lint and tests on every PR</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Cut the release</td>
+<td><strong>Actions</strong> → <strong>Cut Release</strong> → <strong>Run workflow</strong> → enter the version without <code>v</code> (e.g. <code>0.2.0</code>).</td>
+<td>Creates <code>release/v0.2.0</code>, versions <code>CHANGELOG.md</code> and the VSIX, opens the PR to <code>main</code> with <code>RELEASE_PAT</code>. Aborts if <code>[Unreleased]</code> is empty.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Check staging</td>
+<td>Wait for staging to pass and review the PR, mainly <code>CHANGELOG.md</code>.</td>
+<td><code>staging.yml</code> publishes to TestPyPI and verifies the install</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Merge</td>
+<td>Merge the release PR into <code>main</code>.</td>
+<td><code>ci.yml</code> on <code>main</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Tag</td>
+<td><code>git tag v0.2.0</code> on <code>main</code> and <code>git push origin v0.2.0</code>. <strong>There is no undo:</strong> PyPI never accepts the same version twice.</td>
+<td><code>release.yml</code>: TestPyPI, verify, PyPI, Marketplace, GitHub Release, docs site refresh</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Sync <code>develop</code> again</td>
+<td>Merge <code>main</code> into <code>develop</code> right after the tag. Confirm <code>## [Unreleased]</code> holds only unreleased work.</td>
+<td>Nothing</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Verify</td>
+<td>Check the Actions run, <a href="https://pypi.org/project/agentops-accelerator/">PyPI</a>, and the version badge on the docs site.</td>
+<td>Nothing</td>
+</tr>
+</tbody>
+</table>
 <h2 id="table-of-contents">Table of Contents<a class="headerlink" href="#table-of-contents" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="#1-gitops-principles">1. GitOps Principles</a></li>
@@ -2890,6 +2975,7 @@ actual stable publication.</p>
 <h2 id="12-release-checklist">12. Release Checklist<a class="headerlink" href="#12-release-checklist" title="Permanent link">&para;</a></h2>
 <p>Use this checklist when cutting a release:</p>
 <p><strong>Preparation</strong>
+- [ ] <code>git log --oneline origin/develop..origin/main</code> prints nothing (Dependabot security updates land on <code>main</code> directly, so merge <code>main</code> into <code>develop</code> first if it does not)
 - [ ] All intended features/fixes are merged to <code>develop</code>
 - [ ] <code>CHANGELOG.md</code> has entries under <code>## [Unreleased]</code> for all user-visible changes, including anything Dependabot merged (Cut Release aborts if the section is empty)
 - [ ] Tests pass locally: <code>uv run pytest tests/ -x -q</code>
