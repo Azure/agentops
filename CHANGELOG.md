@@ -11,6 +11,8 @@ This format follows [Keep a Changelog](https://keepachangelog.com/) and adheres 
   into `develop` before you cut a release, because Dependabot security updates
   always go to `main`. Release workflow comments use the AgentOps Accelerator
   name in place of the retired "Toolkit" name.
+- **Dependency refresh in `uv.lock` (#551, #555).** `opentelemetry-api` moves
+  from 1.45.1 to 1.45.2 and `filelock` from 4.2.1 to 4.3.0.
 
 ### Fixed
 - **Documentation site shows the latest release after automated releases.**
