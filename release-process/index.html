@@ -2321,7 +2321,10 @@ Release. Its Marketplace stable publish uses the separate protected
 <code>marketplace-release</code> environment; this does not change Python publishing.
 The tag publishes Python <strong>before Marketplace approval</strong>. A human must approve
 <code>marketplace-release</code>; do not bypass that gate. GitHub Release creation waits
-for successful Marketplace publication.</p>
+for successful Marketplace publication. After the GitHub Release exists, the
+<code>refresh-docs</code> job dispatches <code>deploy-docs.yml</code> so the documentation site shows
+the new tag. The <code>release</code> trigger in that workflow cannot do this, because
+events created with <code>GITHUB_TOKEN</code> do not start other workflows.</p>
 <p><strong>Workflow file</strong>: <code>.github/workflows/release.yml</code></p>
 <p><strong>Trigger</strong>: Push a <code>v*</code> tag (e.g. <code>v0.2.0</code>)</p>
 <h3 id="pipeline-flow_1">Pipeline Flow<a class="headerlink" href="#pipeline-flow_1" title="Permanent link">&para;</a></h3>
@@ -2333,8 +2336,9 @@ for successful Marketplace publication.</p>
     publishPypi["publish-pypi&lt;br/&gt;&lt;i&gt;Publishes to PyPI immediately&lt;/i&gt;&lt;br/&gt;Trusted Publishing (OIDC, no token)&lt;br/&gt;environment: release (no protection rules)"]
     vsix["publish-vsix&lt;br/&gt;&lt;i&gt;Stable Marketplace publish&lt;/i&gt;&lt;br/&gt;marketplace-release: review + Entra OIDC"]
     ghRelease["github-release&lt;br/&gt;&lt;i&gt;Creates GitHub Release with artifacts&lt;/i&gt;&lt;br/&gt;Auto-generated release notes"]
+    refreshDocs["refresh-docs&lt;br/&gt;&lt;i&gt;Dispatches deploy-docs.yml&lt;/i&gt;&lt;br/&gt;Updates the site's Latest Release badge"]
 
-    tag --&gt; build --&gt; publishTest --&gt; verifyTest --&gt; publishPypi --&gt; vsix --&gt; ghRelease
+    tag --&gt; build --&gt; publishTest --&gt; verifyTest --&gt; publishPypi --&gt; vsix --&gt; ghRelease --&gt; refreshDocs
 
     classDef gate fill:#fff3cd,stroke:#856404,color:#000;
     class tag gate;</code></pre>
