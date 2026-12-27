@@ -283,7 +283,9 @@ def test_insight_names_metric_before_after_and_changed_inputs():
     assert "0.79" in insight.explanation
     assert "aaaaaaa" in insight.explanation
     assert "bbbbbbb" in insight.explanation
-    assert "prompt" in insight.explanation
+    assert "Changed between runs: the agent version changed (greeter:3 → greeter:4)" in insight.explanation
+    assert "Likely cause" not in insight.explanation
+    assert "system prompt" not in insight.explanation
     assert "gpt-4o" in insight.explanation and "gpt-4o-mini" in insight.explanation
     assert insight.suggested_action is not None
     assert len(insight.changed_inputs) == 2
@@ -297,7 +299,7 @@ def test_insight_explanation_has_no_cause_when_nothing_tracked_changed():
 
     assert insight is not None
     assert insight.changed_inputs == []
-    assert "Likely cause" not in insight.explanation
+    assert "Changed between runs" not in insight.explanation
     assert insight.suggested_action is None
 
 

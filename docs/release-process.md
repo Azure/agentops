@@ -1,6 +1,22 @@
-# GitOps Guide: Building and Releasing AgentOps Toolkit
+# GitOps Guide: Building and Releasing AgentOps Accelerator
 
 This guide is a comprehensive instruction manual for engineers working on the **agentops-accelerator** project. It covers the full GitOps lifecycle - from setting up your development environment, through the branching model and CI pipeline, to staging and production releases.
+
+## Release at a glance
+
+The short version of [Section 9](#9-production-release-pipeline-pypi). Use the
+[Release Checklist](#12-release-checklist) while you work.
+
+| # | Step | What you do | What runs automatically |
+|---|---|---|---|
+| 0 | Sync `develop` | Check `git log --oneline origin/develop..origin/main`. If it lists commits (usually Dependabot security updates, which always target `main`), merge `main` into `develop` through a PR. | Nothing |
+| 1 | Merge fixes | Merge feature and fix PRs into `develop`. Each one adds a line under `## [Unreleased]` in `CHANGELOG.md`. | `ci.yml` lint and tests on every PR |
+| 2 | Cut the release | **Actions** → **Cut Release** → **Run workflow** → enter the version without `v` (e.g. `0.2.0`). | Creates `release/v0.2.0`, versions `CHANGELOG.md` and the VSIX, opens the PR to `main` with `RELEASE_PAT`. Aborts if `[Unreleased]` is empty. |
+| 3 | Check staging | Wait for staging to pass and review the PR, mainly `CHANGELOG.md`. | `staging.yml` publishes to TestPyPI and verifies the install |
+| 4 | Merge | Merge the release PR into `main`. | `ci.yml` on `main` |
+| 5 | Tag | `git tag v0.2.0` on `main` and `git push origin v0.2.0`. **There is no undo:** PyPI never accepts the same version twice. | `release.yml`: TestPyPI, verify, PyPI, Marketplace, GitHub Release, docs site refresh |
+| 6 | Sync `develop` again | Merge `main` into `develop` right after the tag. Confirm `## [Unreleased]` holds only unreleased work. | Nothing |
+| 7 | Verify | Check the Actions run, [PyPI](https://pypi.org/project/agentops-accelerator/), and the version badge on the docs site. | Nothing |
 
 ## Table of Contents
 
@@ -487,7 +503,10 @@ Release. Its Marketplace stable publish uses the separate protected
 `marketplace-release` environment; this does not change Python publishing.
 The tag publishes Python **before Marketplace approval**. A human must approve
 `marketplace-release`; do not bypass that gate. GitHub Release creation waits
-for successful Marketplace publication.
+for successful Marketplace publication. After the GitHub Release exists, the
+`refresh-docs` job dispatches `deploy-docs.yml` so the documentation site shows
+the new tag. The `release` trigger in that workflow cannot do this, because
+events created with `GITHUB_TOKEN` do not start other workflows.
 
 **Workflow file**: `.github/workflows/release.yml`
 
@@ -504,8 +523,9 @@ flowchart TD
     publishPypi["publish-pypi<br/><i>Publishes to PyPI immediately</i><br/>Trusted Publishing (OIDC, no token)<br/>environment: release (no protection rules)"]
     vsix["publish-vsix<br/><i>Stable Marketplace publish</i><br/>marketplace-release: review + Entra OIDC"]
     ghRelease["github-release<br/><i>Creates GitHub Release with artifacts</i><br/>Auto-generated release notes"]
+    refreshDocs["refresh-docs<br/><i>Dispatches deploy-docs.yml</i><br/>Updates the site's Latest Release badge"]
 
-    tag --> build --> publishTest --> verifyTest --> publishPypi --> vsix --> ghRelease
+    tag --> build --> publishTest --> verifyTest --> publishPypi --> vsix --> ghRelease --> refreshDocs
 
     classDef gate fill:#fff3cd,stroke:#856404,color:#000;
     class tag gate;
@@ -1093,6 +1113,7 @@ actual stable publication.
 Use this checklist when cutting a release:
 
 **Preparation**
+- [ ] `git log --oneline origin/develop..origin/main` prints nothing (Dependabot security updates land on `main` directly, so merge `main` into `develop` first if it does not)
 - [ ] All intended features/fixes are merged to `develop`
 - [ ] `CHANGELOG.md` has entries under `## [Unreleased]` for all user-visible changes, including anything Dependabot merged (Cut Release aborts if the section is empty)
 - [ ] Tests pass locally: `uv run pytest tests/ -x -q`

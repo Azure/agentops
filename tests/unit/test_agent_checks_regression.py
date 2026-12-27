@@ -195,7 +195,7 @@ def test_regression_check_attaches_insight_when_both_runs_have_commit_metadata(t
     assert "insight" in finding.evidence
     assert finding.evidence["insight"]["regressed_metrics"][0]["metric"] == "accuracy"
     assert "gpt-4o" in finding.recommendation and "gpt-4o-mini" in finding.recommendation
-    assert "prompt" in finding.recommendation
+    assert "agent version change" in finding.recommendation
 
 
 def test_regression_check_insight_carries_report_url_when_published_present_and_absent(

@@ -35,7 +35,10 @@ on:
       - '.github/workflows/deploy-docs.yml'
 
   # Rebuild when a release or pre-release is published, since the home page
-  # shows release metadata baked at build time.
+  # shows release metadata baked at build time. This fires only for releases
+  # created by a user or a PAT. release.yml creates releases with GITHUB_TOKEN,
+  # whose events do not start workflows, so its `refresh-docs` job dispatches
+  # this workflow explicitly instead.
   release:
     types:
       - published

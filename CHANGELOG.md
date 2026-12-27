@@ -5,6 +5,34 @@ This format follows [Keep a Changelog](https://keepachangelog.com/) and adheres 
 
 ## [Unreleased]
 
+## [0.16.3] - 2026-12-27
+
+### Changed
+- **Shorter release guide for maintainers.** `docs/release-process.md` starts
+  with a "Release at a glance" table. Its checklist now says to sync `main`
+  into `develop` before you cut a release, because Dependabot security updates
+  always go to `main`. Release workflow comments use the AgentOps Accelerator
+  name in place of the retired "Toolkit" name.
+- **Dependency refresh in `uv.lock` (#551, #555).** `opentelemetry-api` moves
+  from 1.45.1 to 1.45.2 and `filelock` from 4.2.1 to 4.3.0.
+- **Build and CI dependency refresh.** The dev extra allows
+  `azure-mgmt-cognitiveservices` below 16.0. The docs site uses
+  `mkdocs-material` 9.8.3. CI uses `astral-sh/setup-uv` 10.4.2 and
+  `actions/setup-node` 7.2.0. The installed package does not change.
+
+### Fixed
+- **Documentation site shows the latest release after automated releases.**
+  `release.yml` now dispatches `deploy-docs.yml` after it creates the GitHub
+  release. Releases created with `GITHUB_TOKEN` do not start the `release`
+  trigger, so the site's "Latest Release" badge stayed on the previous tag.
+- **Regression insight no longer claims an unverified prompt change (#535).**
+  When the agent version changes between two runs, `report.md`, Doctor, and
+  Cockpit now say "Changed between runs: the agent version changed
+  (travel-agent:1 → travel-agent:2)" instead of "Likely cause: the system
+  prompt changed". AgentOps never compared the agent's instructions, so the
+  old wording presented a guess as a cause. Only the text changed. The
+  `changed_inputs` field name, gates, and exit codes are unchanged.
+
 ## [0.16.2] - 2026-11-06
 
 ### Changed
