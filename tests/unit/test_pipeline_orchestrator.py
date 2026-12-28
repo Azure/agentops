@@ -155,7 +155,7 @@ def test_remote_dataset_is_resolved_once_and_provenance_survives_cleanup(
     monkeypatch.setattr(orchestrator, "resolve_dataset_source", fake_resolve)
     monkeypatch.setattr(orchestrator, "detect_dataset_shape", lambda _path: set())
     monkeypatch.setattr(orchestrator, "select_evaluators", lambda *args, **kwargs: [])
-    monkeypatch.setattr(orchestrator.runtime, "load_evaluators", lambda _presets, **_kwargs: {})
+    monkeypatch.setattr(orchestrator.runtime, "load_evaluators", lambda _presets: {})
     monkeypatch.setattr(orchestrator.telemetry, "eval_run_span", fake_span)
     monkeypatch.setattr(orchestrator.telemetry, "init_tracing", lambda: None)
     monkeypatch.setattr(orchestrator.telemetry, "shutdown", lambda: None)
@@ -282,7 +282,7 @@ def test_run_evaluation_preserves_dataset_semantics_across_sources(
     monkeypatch.setattr(
         orchestrator.runtime,
         "load_evaluators",
-        lambda presets, **_kwargs: [SimpleNamespace(preset=preset) for preset in presets],
+        lambda presets: [SimpleNamespace(preset=preset) for preset in presets],
     )
     monkeypatch.setattr(
         orchestrator.runtime,
