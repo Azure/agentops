@@ -134,7 +134,7 @@ does not provision networking or role assignments.
 | URL is rejected before download | The URL contains a query string, fragment, embedded credentials, unsupported host, or does not identify one object. | Use the Blob or DFS HTTPS object URL without SAS or other query parameters. |
 | Object exceeds the limit | The remote JSONL is larger than 100 MiB. | Split it into smaller evaluation datasets. |
 | Evaluation passes locally but is absent from the portal | `execution` is local or omitted. | Set `execution: cloud` for a New Foundry Evaluation, or `publish: true` for the Classic upload path. |
-| Cloud mode cannot resolve the target | The target is not a Foundry `name:version` agent or a `model:<deployment>` deployment, or the project endpoint points elsewhere. | Use an existing prompt-agent version or model deployment and its owning Foundry project endpoint. |
+| Cloud mode cannot resolve the target | The agent is not a Foundry `name:version` target, or the project endpoint points elsewhere. | Use an existing prompt-agent version and its owning Foundry project endpoint. |
 
 ## Next
 
