@@ -5,6 +5,13 @@ This format follows [Keep a Changelog](https://keepachangelog.com/) and adheres 
 
 ## [Unreleased]
 
+### Added
+- **Stability and versioning policy.** `docs/stability.md` lists the stable
+  1.x surface (CLI commands and flags, exit codes, `agentops.yaml` and
+  `agent.yaml` version 1, `results.json`, release evidence, and Doctor
+  finding ids), what can change in a minor release, and the deprecation
+  policy. `agentops mcp serve` is marked experimental.
+
 ### Changed
 - **One install for everything.** Doctor's Azure dependencies
   (`azure-monitor-query`, `azure-mgmt-cognitiveservices`,

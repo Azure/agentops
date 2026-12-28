@@ -162,6 +162,7 @@ portal or Azure Monitor directly.
 - [Doctor explained](docs/doctor-explained.md)
 - [CI/CD with GitHub Actions](docs/ci-github-actions.md)
 - [Built-in evaluator reference](docs/foundry-evaluation-sdk-built-in-evaluators.md)
+- [Stability and versioning](docs/stability.md) - what 1.x keeps compatible, what can change, and what is experimental.
 - [Release process](docs/release-process.md)
 
 ## Contributing

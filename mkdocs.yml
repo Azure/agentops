@@ -43,8 +43,6 @@ theme:
 plugins:
   - search
   - macros
-exclude_docs: |
-  bundles.md
 markdown_extensions:
   - admonition
   - attr_list
@@ -93,6 +91,7 @@ nav:
       - Doctor Checks: doctor-checks.md
       - Doctor Explained: doctor-explained.md
   - What's new: whats-new.md
+  - Stability and versioning: stability.md
   - Contributing:
       - How It Works: how-it-works.md
       - Release Process: release-process.md

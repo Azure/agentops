@@ -119,6 +119,7 @@ When contributing to documentation:
 ## Changelog Convention
 
 We maintain [CHANGELOG.md](CHANGELOG.md) using the **Keep a Changelog** format and **Semantic Versioning**.
+The stable surface and the compatibility rules for 1.x are in [docs/stability.md](docs/stability.md). A change that breaks that surface needs a major release.
 
 Rules:
 
