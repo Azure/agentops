@@ -376,7 +376,7 @@ That's a complete config. AgentOps:
 | `auth_header_env` | no | Env var name holding a Bearer token. |
 | `evaluators` | no | Escape-hatch list of evaluator names that overrides auto-selection. |
 | `publish` | no | Boolean. With `execution: local`, `true` uploads local metrics to Classic Foundry. With `execution: cloud`, publishing is implicit. |
-| `execution` | no | `local` (default) runs through AgentOps locally. `cloud` runs a Foundry prompt agent server-side through the OpenAI Evals API. |
+| `execution` | no | `local` (default) runs through AgentOps locally. `cloud` runs a Foundry prompt agent, a versioned hosted agent, or a `model:<deployment>` target server-side through the OpenAI Evals API. |
 | `project_endpoint` | no | Foundry project URL used by Foundry invocation and publishing. Falls back to `AZURE_AI_FOUNDRY_PROJECT_ENDPOINT`. |
 | `dataset_sync` | no | Cloud-evaluation dataset policy: `auto`, `foundry`, or `inline`. |
 
@@ -587,7 +587,7 @@ link.
 |---|---|---|---|
 | `execution: local`, `publish: false` | AgentOps invokes target and evaluators locally | None; local artifacts only | Any target |
 | `execution: local`, `publish: true` | AgentOps local run, then metric upload | Classic Foundry Evaluations panel | Any target |
-| `execution: cloud` | Foundry runs agent + evaluators server-side through the OpenAI Evals API | New Foundry Evaluations panel; publish is implicit | Foundry Prompt Agent (`name:version`) or Foundry Hosted Agent URL containing `/agents/<name>/versions/<version>` |
+| `execution: cloud` | Foundry runs the agent or model deployment and the evaluators server-side through the OpenAI Evals API | New Foundry Evaluations panel. Publish is implicit | Foundry Prompt Agent (`name:version`), Foundry Hosted Agent URL containing `/agents/<name>/versions/<version>`, or model deployment (`model:<deployment>`, sent as an `azure_ai_model` target) |
 
 Foundry-visible modes:
 
@@ -605,7 +605,9 @@ The `execution: cloud` trade-offs (so you can decide consciously):
 * Judges are opaque (Foundry-managed); custom evaluators are skipped.
 * The dataset is synced to Foundry Data/Datasets by default. Inline
   compatibility remains available and may show `eval-data-*` backing assets.
-* Evaluator runs cost against your Azure OpenAI deployment.
+* Evaluator runs cost against your Azure OpenAI deployment. Model targets
+  also bill the deployment under test, which is separate from the judge
+  deployment set in `AZURE_OPENAI_DEPLOYMENT`.
 * Polling adds ~5 s × N to the total wall-clock time.
 
 For prompt-agent CI pipelines, AgentOps cloud eval is the default gate when the

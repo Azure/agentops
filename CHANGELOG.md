@@ -6,6 +6,16 @@ This format follows [Keep a Changelog](https://keepachangelog.com/) and adheres 
 ## [Unreleased]
 
 ### Added
+- **Model deployments as Foundry cloud evaluation targets (#566).**
+  `agent: model:<deployment>` with `execution: cloud` now submits a native
+  Foundry evaluation. The run uses `azure_ai_target_completions` with an
+  `{"type": "azure_ai_model", "model": "<deployment>"}` target, so you can
+  evaluate and compare deployed models without wrapping them in agents. The
+  judge deployment for AI-assisted evaluators stays separate from the model
+  under test. The CLI prints both, and `cloud_evaluation.json` and `report.md`
+  record them. Failed or canceled runs exit with code `1` and show the report
+  URL or the eval and run IDs. Cloud agent evaluations and local model
+  evaluations keep their current behavior.
 - **Stability and versioning policy.** `docs/stability.md` lists the stable
   1.x surface (CLI commands and flags, exit codes, `agentops.yaml` and
   `agent.yaml` version 1, `results.json`, release evidence, and Doctor

@@ -185,7 +185,7 @@ evidence outputs into a release gate.
 | Foundry Prompt Agent (`name:version`) | Yes, with `execution: cloud` | Yes | Use cloud for official Foundry-hosted runs; use local for fast feedback or fallback. |
 | Foundry Hosted Agent URL | Yes, with `execution: cloud`, when the URL contains `/agents/<name>/versions/<version>` | Yes | Use cloud when the endpoint carries the versioned agent path; otherwise use the local runner and optionally `publish: true`. |
 | Generic HTTP/JSON endpoint | No | Yes | Use local runner. |
-| Raw model deployment (`model:<name>`) | No | Yes | Use local runner. |
+| Raw model deployment (`model:<name>`) | Yes, with `execution: cloud` | Yes | Use cloud to review or compare deployments in Foundry. Use local for fast feedback. |
 
 For prompt-agent CI pipelines, prefer AgentOps cloud eval when the repo needs a
 merge/deploy gate: Foundry executes the managed eval, and AgentOps enforces

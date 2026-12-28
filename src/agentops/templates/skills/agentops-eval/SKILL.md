@@ -193,7 +193,7 @@ Exit codes:
 | Foundry Prompt Agent (`name:version`) | `execution: cloud` | yes | Use cloud when the user wants the official Foundry-hosted eval record; use local for fast feedback or fallback. |
 | Foundry Hosted Agent URL | no | yes | Use local runner; optionally set `publish: true` to upload local metrics to Classic Foundry. |
 | Generic HTTP/JSON endpoint | no | yes | Use local runner. |
-| Raw model deployment | no | yes | Use local runner. |
+| Raw model deployment (`model:<deployment>`) | `execution: cloud` | yes | Use cloud to review or compare deployments in Foundry. The judge deployment (`AZURE_OPENAI_DEPLOYMENT`) stays separate from the model under test. Use local for fast feedback. |
 | azd `eval.yaml` recipe | `execution: azd` | no fallback | Use `agentops eval init` / `azd ai agent eval` for Foundry prompt/hosted agents when the user wants the public-preview azd AI agent eval workflow. |
 
 For prompt-agent CI gates, prefer AgentOps cloud eval because Foundry executes
@@ -268,8 +268,9 @@ publish: true
 ```
 
 **New Foundry Evaluations panel** (preview): Foundry runs the agent +
-evaluators server-side via the OpenAI Evals API. Only works for
-`name:version` Foundry agents. `publish` is implicit - a cloud run is
+evaluators server-side via the OpenAI Evals API. Works for
+`name:version` Foundry agents, versioned hosted agent URLs, and
+`model:<deployment>` model deployments. `publish` is implicit - a cloud run is
 always recorded by Foundry. The local JSONL remains the dataset source of
 truth; AgentOps syncs it to Foundry Data/Datasets by default and uses that
 dataset version in the Evals run.
@@ -280,6 +281,21 @@ execution: cloud
 dataset_sync:
   mode: auto            # sync local JSONL to Foundry Data/Datasets
 ```
+
+To evaluate a model deployment directly in Foundry, with no agent wrapper:
+
+```yaml
+agent: model:gpt-4.1-mini   # model under test
+execution: cloud
+```
+
+Foundry calls the deployment through an `azure_ai_model` target and sends each
+row's `input` as the user message. AI-assisted evaluators grade the answers
+with the judge deployment from `AZURE_OPENAI_DEPLOYMENT` or
+`AZURE_AI_MODEL_DEPLOYMENT_NAME`, which is separate from the model under test.
+Both deployments are billed. To compare two models, run twice with a different
+`agent: model:...` value and keep the dataset, evaluators, and judge the same.
+`cloud_evaluation.json` records `target` and `judge_deployment` for each run.
 
 With `execution: local` and no `publish: true`, AgentOps runs locally
 and only writes local artifacts.

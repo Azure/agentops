@@ -70,8 +70,10 @@ TargetKind = Literal[
 #: - ``cloud``: Foundry runs the agent and evaluators server-side via the
 #:   OpenAI Evals API. Use this when you want the run to appear in the
 #:   New Foundry Evaluations panel as the primary record. Requires a Foundry
-#:   agent target: either ``name:version`` (prompt agent) or a hosted agent
-#:   endpoint URL containing ``/agents/<name>/versions/<version>``.
+#:   target: ``name:version`` (prompt agent), a hosted agent endpoint URL
+#:   containing ``/agents/<name>/versions/<version>``, or
+#:   ``model:<deployment>`` (a model deployment evaluated directly through an
+#:   ``azure_ai_model`` target).
 #: - ``azd``: Azure Developer CLI runs ``azd ai agent eval``. This is a hard
 #:   dependency: if azd cannot run, AgentOps fails gracefully rather than
 #:   switching engines.
@@ -895,9 +897,10 @@ class AgentOpsConfig(BaseModel):
             "- local (default): AgentOps invokes the agent row-by-row locally.\n"
             "- cloud: Foundry runs the agent and evaluators server-side, and "
             "the run is implicitly published to the New Foundry Evaluations "
-            "panel (publish defaults to true). Requires a Foundry agent "
-            "target: 'name:version', or a hosted agent endpoint URL "
-            "containing '/agents/<name>/versions/<version>'.\n"
+            "panel (publish defaults to true). Requires a Foundry target: "
+            "'name:version', a hosted agent endpoint URL containing "
+            "'/agents/<name>/versions/<version>', or 'model:<deployment>' "
+            "for a model deployment.\n"
             "- azd: azd ai agent eval runs the Foundry-native evaluation. If "
             "azd cannot run, AgentOps fails gracefully and never switches "
             "engines implicitly.\n"
@@ -1202,7 +1205,8 @@ def _parse_hosted_agent_reference(url: str) -> tuple[Optional[str], Optional[str
 
     references the very same Foundry agent that a ``foundry_prompt`` target
     spells as ``bot:11``. Server-side evaluation (``execution: cloud``) needs
-    that ``name`` / ``version`` pair to build the ``azure_ai_agent`` target,
+    that ``name`` / ``version`` pair to build the ``azure_ai_agent`` target
+    (model targets use ``azure_ai_model`` and do not need it),
     so parse it out instead of forcing users to duplicate the reference.
 
     Returns ``(None, None)`` when the URL carries no such segment pair; the

@@ -461,9 +461,10 @@ If you do not want to publish to Foundry, leave the `publish` field out.
     or CI runner, then uploads the finished metrics and row results to Classic
     Foundry Evaluations. It does not create a New Foundry server-side evaluation
     run. `execution: cloud` requires a target Foundry can resolve itself: a
-    prompt agent (`name:version`) or a hosted agent endpoint whose URL contains
-    `/agents/<name>/versions/<version>`. A generic HTTP endpoint like this one
-    has neither, so it stays on the local runner with `publish: true`. Hosted and
+    prompt agent (`name:version`), a hosted agent endpoint whose URL contains
+    `/agents/<name>/versions/<version>`, or a model deployment
+    (`model:<deployment>`). A generic HTTP endpoint like this one is none of
+    those, so it stays on the local runner with `publish: true`. Hosted and
     prompt agents can also use `execution: azd` when you have an
     `azd ai agent eval` recipe.
 

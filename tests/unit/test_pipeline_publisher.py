@@ -446,19 +446,16 @@ def test_run_evaluation_cloud_requires_project_endpoint(tmp_path: Path, monkeypa
 
 
 def test_run_evaluation_cloud_rejects_non_foundry_target(tmp_path: Path):
-    """execution: cloud only works for Foundry agents."""
+    """execution: cloud still rejects plain HTTP targets."""
     from agentops.core.agentops_config import AgentOpsConfig
     from agentops.pipeline import orchestrator
 
-    # Construct config bypassing validators: only Foundry agents can be
-    # cloud-executed, so build a model_direct target to exercise the
-    # orchestrator-level guard.
     dataset_path = tmp_path / "dataset.jsonl"
     dataset_path.write_text('{"input": "hi"}\n', encoding="utf-8")
 
     config = AgentOpsConfig(
         version=1,
-        agent="model:gpt-4o-mini",
+        agent="https://api.example.com/chat",
         dataset=dataset_path,
         execution="cloud",
         project_endpoint="https://x.example/api/projects/p",
@@ -470,8 +467,96 @@ def test_run_evaluation_cloud_rejects_non_foundry_target(tmp_path: Path):
         config_path=tmp_path / "agentops.yaml",
         output_dir=output_dir,
     )
-    with pytest.raises(ValueError, match="only supports Foundry agents"):
+    with pytest.raises(
+        ValueError, match="execution: cloud supports Foundry targets only"
+    ) as excinfo:
         orchestrator._run_evaluation_cloud(config, options=options)
+    assert "model:<deployment>" in str(excinfo.value)
+
+
+def test_run_evaluation_cloud_accepts_model_deployment_target(tmp_path: Path):
+    """agent: model:<deployment> with execution: cloud routes through the
+    cloud runner and records target and judge separately."""
+    from agentops.core.agentops_config import AgentOpsConfig
+    from agentops.pipeline import cloud_runner as _cp
+    from agentops.pipeline import orchestrator
+
+    dataset_path = tmp_path / "dataset.jsonl"
+    dataset_path.write_text(
+        '{"input": "hi", "expected": "hello"}\n', encoding="utf-8",
+    )
+    config = AgentOpsConfig(
+        version=1,
+        agent="model:gpt-4o",
+        dataset=dataset_path,
+        execution="cloud",
+        project_endpoint="https://contoso.services.ai.azure.com/api/projects/p",
+    )
+    output_dir = tmp_path / "out"
+    output_dir.mkdir()
+
+    fake_published = _cp.CloudRunResult(
+        eval_id="eval-9",
+        run_id="run-9",
+        status="completed",
+        report_url=None,
+        evaluation_name="agentops-cloud-model",
+        output_items=[
+            {
+                "datasource_item": {"input": "hi", "expected": "hello"},
+                "sample": {
+                    "output": [{"role": "assistant", "content": "hello there"}],
+                },
+                "results": [{"name": "coherence", "score": 4.0}],
+            },
+        ],
+        target={"kind": "model", "type": "azure_ai_model", "deployment": "gpt-4o"},
+        judge_deployment="gpt-4o-mini",
+    )
+    span_cm = mock.MagicMock()
+    span_cm.__enter__.return_value = mock.Mock()
+    span_cm.__exit__.return_value = False
+    messages: List[str] = []
+
+    with mock.patch.object(
+        _cp, "run_on_foundry_cloud", return_value=fake_published,
+    ) as cloud_mock, mock.patch.object(
+        orchestrator, "_evaluate_row",
+    ) as evaluate_row_mock, mock.patch.object(
+        orchestrator.telemetry, "eval_run_span", return_value=span_cm,
+    ), mock.patch.object(orchestrator.telemetry, "set_eval_run_result"):
+        options = orchestrator.RunOptions(
+            config_path=tmp_path / "agentops.yaml",
+            output_dir=output_dir,
+            progress=messages.append,
+        )
+        result = orchestrator._run_evaluation_cloud(config, options=options)
+
+    evaluate_row_mock.assert_not_called()
+    cloud_mock.assert_called_once()
+    submitted = cloud_mock.call_args.args[0]
+    assert submitted.target.kind == "model_direct"
+    assert submitted.target.deployment == "gpt-4o"
+
+    assert result.rows[0].response == "hello there"
+    assert result.rows[0].metrics[0].name == "coherence"
+
+    payload = json.loads(
+        (output_dir / "cloud_evaluation.json").read_text(encoding="utf-8")
+    )
+    assert payload["eval_id"] == "eval-9"
+    assert payload["run_id"] == "run-9"
+    assert payload["target"]["kind"] == "model"
+    assert payload["target"]["deployment"] == "gpt-4o"
+    assert payload["judge_deployment"] == "gpt-4o-mini"
+
+    report_text = (output_dir / "report.md").read_text(encoding="utf-8")
+    assert "Target (model under test):** `gpt-4o`" in report_text
+    assert "Judge deployment:** `gpt-4o-mini`" in report_text
+
+    joined = "\n".join(messages)
+    assert "eval_id" in joined and "run_id" in joined
+    assert "target=model:gpt-4o judge=gpt-4o-mini" in joined
 
 
 def test_run_evaluation_cloud_rejects_hosted_agent_without_version(tmp_path: Path):

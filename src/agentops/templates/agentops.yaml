@@ -96,9 +96,11 @@ dataset: .agentops/data/smoke.jsonl
 #
 # Optional. Where the agent and evaluators execute.
 #   local (default) — AgentOps runs the agent row-by-row locally.
-#   cloud           — Foundry runs the agent and evaluators server-side
-#                     (only valid for 'name:version' Foundry prompt agents;
-#                     implicitly publishes to the New Foundry panel).
+#   cloud           — Foundry runs the target and evaluators server-side.
+#                     Valid for 'name:version' prompt agents, versioned
+#                     hosted agent URLs, and 'model:<deployment>' model
+#                     deployments. Implicitly publishes to the New Foundry
+#                     panel.
 #   azd             — the Azure Developer CLI runs a Foundry-native evaluation
 #                     from a recipe in this repository. Two azd surfaces are
 #                     supported and the recipe decides which one is used:
