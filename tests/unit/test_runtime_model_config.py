@@ -13,16 +13,18 @@ The covered behavior:
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import Iterator
 
 import pytest
 
 from agentops.core.evaluators import EvaluatorPreset
-from agentops.pipeline import runtime
+from agentops.pipeline import evaluator_model, runtime
 from agentops.pipeline.runtime import _is_reasoning_model_deployment, _model_config
+from agentops.utils import foundry_discovery
 
 
 @pytest.fixture(autouse=True)
-def _clear_env(monkeypatch: pytest.MonkeyPatch) -> None:
+def _clear_env(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     for key in (
         "AZURE_OPENAI_ENDPOINT",
         "AZURE_OPENAI_DEPLOYMENT",
@@ -33,6 +35,9 @@ def _clear_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "AZURE_OPENAI_API_VERSION",
     ):
         monkeypatch.delenv(key, raising=False)
+    evaluator_model.reset_cache()
+    yield
+    evaluator_model.reset_cache()
 
 
 def test_explicit_openai_endpoint_wins(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -202,3 +207,197 @@ def test_ai_assisted_evaluator_leaves_chat_deployments_default(
 
     assert captured["model_config"]["azure_deployment"] == "gpt-4o-mini"
     assert "is_reasoning_model" not in captured
+
+
+# ---------------------------------------------------------------------------
+# Evaluator model resolution from deployment metadata (#565)
+# ---------------------------------------------------------------------------
+
+_PROJECT = "https://acct.services.ai.azure.com/api/projects/p1"
+
+
+def _install_fake_evaluator(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, object]]:
+    calls: list[dict[str, object]] = []
+
+    class FakeCoherenceEvaluator:
+        def __init__(self, **kwargs):
+            calls.append(kwargs)
+
+    monkeypatch.setattr(
+        runtime.importlib,
+        "import_module",
+        lambda _name: SimpleNamespace(CoherenceEvaluator=FakeCoherenceEvaluator),
+    )
+    return calls
+
+
+def _install_fake_deployments(monkeypatch: pytest.MonkeyPatch, get) -> list[str]:
+    requested: list[str] = []
+
+    def _get(name: str):
+        requested.append(name)
+        return get(name)
+
+    client = SimpleNamespace(deployments=SimpleNamespace(get=_get))
+    monkeypatch.setattr(
+        foundry_discovery, "_build_project_client", lambda _endpoint: (client, None)
+    )
+    return requested
+
+
+def _coherence() -> EvaluatorPreset:
+    return EvaluatorPreset(
+        name="coherence",
+        class_name="CoherenceEvaluator",
+        score_key="coherence",
+        input_mapping={},
+    )
+
+
+def _set_alias(monkeypatch: pytest.MonkeyPatch, deployment: str) -> None:
+    monkeypatch.setenv("AZURE_AI_FOUNDRY_PROJECT_ENDPOINT", _PROJECT)
+    monkeypatch.setenv("AZURE_OPENAI_DEPLOYMENT", deployment)
+
+
+@pytest.mark.parametrize(
+    ("deployment", "model", "expected_reasoning"),
+    [
+        ("agentops-eval", "gpt-5-mini", True),
+        ("agentops-eval", "gpt-4o", False),
+        # A misleading alias prefix loses to the authoritative metadata.
+        ("o1-legacy-alias", "gpt-4o", False),
+    ],
+)
+def test_alias_resolved_from_deployment_metadata(
+    monkeypatch: pytest.MonkeyPatch,
+    deployment: str,
+    model: str,
+    expected_reasoning: bool,
+) -> None:
+    _set_alias(monkeypatch, deployment)
+    calls = _install_fake_evaluator(monkeypatch)
+    requested = _install_fake_deployments(
+        monkeypatch, lambda _name: SimpleNamespace(name=deployment, model_name=model)
+    )
+    warnings: list[str] = []
+
+    runtime.load_evaluator(_coherence(), warn=warnings.append)
+    runtime.load_evaluator(_coherence(), warn=warnings.append)
+
+    assert requested == [deployment]  # cached per process
+    assert warnings == []
+    for kwargs in calls:
+        assert kwargs.get("is_reasoning_model", False) is expected_reasoning
+
+
+def test_explicit_model_name_skips_metadata_lookup(monkeypatch: pytest.MonkeyPatch) -> None:
+    _set_alias(monkeypatch, "agentops-eval")
+    monkeypatch.setenv("AZURE_OPENAI_MODEL_NAME", "gpt-5-mini")
+    calls = _install_fake_evaluator(monkeypatch)
+
+    def _no_lookup(_endpoint):
+        raise AssertionError("metadata lookup must not run when the model is explicit")
+
+    monkeypatch.setattr(foundry_discovery, "_build_project_client", _no_lookup)
+    warnings: list[str] = []
+
+    runtime.load_evaluator(_coherence(), warn=warnings.append)
+
+    assert calls[0]["is_reasoning_model"] is True
+    assert warnings == []
+
+
+def _forbidden(_name: str):
+    from azure.core.exceptions import HttpResponseError
+
+    exc = HttpResponseError(message="Forbidden")
+    exc.status_code = 403
+    raise exc
+
+
+def _auth_failed(_name: str):
+    from azure.core.exceptions import ClientAuthenticationError
+
+    raise ClientAuthenticationError(message="DefaultAzureCredential failed to retrieve a token")
+
+
+def _not_found(_name: str):
+    from azure.core.exceptions import ResourceNotFoundError
+
+    raise ResourceNotFoundError(message="Deployment not found")
+
+
+@pytest.mark.parametrize(
+    ("get", "reason_fragment"),
+    [
+        (_forbidden, "Azure AI User"),
+        (_auth_failed, "authentication"),
+        (_not_found, "was not found"),
+    ],
+)
+def test_lookup_failure_falls_back_to_prefix_with_one_warning(
+    monkeypatch: pytest.MonkeyPatch, get, reason_fragment: str
+) -> None:
+    _set_alias(monkeypatch, "o3-mini-alias")
+    calls = _install_fake_evaluator(monkeypatch)
+    _install_fake_deployments(monkeypatch, get)
+    warnings: list[str] = []
+
+    runtime.load_evaluator(_coherence(), warn=warnings.append)
+    runtime.load_evaluator(_coherence(), warn=warnings.append)
+
+    assert all(kwargs["is_reasoning_model"] is True for kwargs in calls)
+    assert len(warnings) == 1
+    assert reason_fragment in warnings[0]
+    assert "AZURE_OPENAI_MODEL_NAME" in warnings[0]
+    assert "'o3-mini-alias'" in warnings[0]
+
+
+def test_no_project_endpoint_falls_back_to_prefix_with_warning(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("AZURE_OPENAI_ENDPOINT", "https://x.openai.azure.com")
+    monkeypatch.setenv("AZURE_OPENAI_DEPLOYMENT", "agentops-eval")
+    calls = _install_fake_evaluator(monkeypatch)
+    warnings: list[str] = []
+
+    runtime.load_evaluator(_coherence(), warn=warnings.append)
+
+    assert "is_reasoning_model" not in calls[0]
+    assert len(warnings) == 1
+    assert "no Foundry project endpoint" in warnings[0]
+
+
+def test_max_tokens_error_is_an_evaluator_configuration_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("AZURE_OPENAI_DEPLOYMENT", "agentops-eval")
+
+    def _reject(**_kwargs):
+        raise RuntimeError(
+            "Error code: 400 - Unsupported parameter: 'max_tokens' is not supported "
+            "with this model. Use 'max_completion_tokens' instead."
+        )
+
+    evaluator = runtime.EvaluatorRuntime(preset=_coherence(), callable=_reject)
+
+    with pytest.raises(runtime.EvaluatorConfigurationError) as excinfo:
+        runtime.run_evaluator(evaluator, row={"input": "q"}, response="a", latency_seconds=0.1)
+
+    message = str(excinfo.value)
+    assert "Evaluator configuration error" in message
+    assert "AZURE_OPENAI_MODEL_NAME" in message
+    assert "'agentops-eval'" in message
+    assert "not a quality regression" in message
+
+
+def test_other_evaluator_errors_stay_row_metric_errors() -> None:
+    def _boom(**_kwargs):
+        raise RuntimeError("rate limited")
+
+    evaluator = runtime.EvaluatorRuntime(preset=_coherence(), callable=_boom)
+
+    metric = runtime.run_evaluator(evaluator, row={"input": "q"}, response="a", latency_seconds=0.1)
+
+    assert metric.error == "rate limited"
+    assert metric.value is None

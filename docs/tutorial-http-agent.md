@@ -898,8 +898,12 @@ resources use Entra auth.
 !!! warning "AZURE_OPENAI_MODEL_NAME is easy to miss"
     If your judge deployment is named something generic like `chat`, AgentOps
     cannot tell it is a GPT-5 reasoning model from the deployment name alone.
-    Without `AZURE_OPENAI_MODEL_NAME`, a GPT-5 judge returns HTTP 400 because it
-    is sent the wrong token argument. Set it to the real model id.
+    AgentOps first tries a read-only lookup of the deployment in the Foundry
+    project, which needs read access to the project (for example Azure AI
+    User). When that lookup is not possible, a GPT-5 judge returns HTTP 400
+    because it is sent the wrong token argument, and `agentops eval run` stops
+    with an evaluator configuration error. Set `AZURE_OPENAI_MODEL_NAME` to the
+    real model id to skip the lookup.
 
 ### Wire OIDC (one time)
 

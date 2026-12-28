@@ -554,6 +554,14 @@ export AZURE_OPENAI_ENDPOINT="https://<account>.openai.azure.com/"
 export AZURE_OPENAI_DEPLOYMENT="gpt-4o-mini"
 ```
 
+If the deployment name is an alias (for example `agentops-eval`), AgentOps
+reads the model behind it from the Foundry project with a read-only lookup.
+Set `AZURE_OPENAI_MODEL_NAME` (for example `gpt-5-mini`) to skip the lookup.
+That value always wins. See
+[Evaluator model resolution](foundry-evaluation-sdk-built-in-evaluators.md#evaluator-model-resolution)
+for the order, the required permission, and the `max_tokens` troubleshooting
+entry.
+
 ## Thresholds
 
 Threshold expressions accept:

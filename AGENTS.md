@@ -364,6 +364,7 @@ default. Existing azd workspaces, or runs that pass `--azd-env`, use
 | `APPLICATIONINSIGHTS_CONNECTION_STRING` | App Insights for production telemetry |
 | `AZURE_OPENAI_ENDPOINT` | Auto-derived from project endpoint when absent |
 | `AZURE_OPENAI_DEPLOYMENT` | Default deployment for evaluators |
+| `AZURE_OPENAI_MODEL_NAME` | Model behind the evaluator deployment (for example `gpt-5-mini`). Wins over the read-only Foundry deployment lookup. |
 | `AZURE_OPENAI_API_VERSION` | OpenAI API version override |
 
 AgentOps-specific knobs use the `AGENTOPS_` prefix to avoid clashing with

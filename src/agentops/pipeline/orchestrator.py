@@ -187,9 +187,13 @@ def _run_evaluation_local_snapshot(
     ]
     threshold_rules = merge_thresholds(presets, user_thresholds)
 
-    evaluator_runtimes = runtime.load_evaluators(presets)
-
     progress = options.progress or (lambda _msg: None)
+
+    evaluator_runtimes = runtime.load_evaluators(
+        presets,
+        project_endpoint=config.project_endpoint,
+        warn=lambda message: progress(f"{style('WARNING', 'yellow')}: {message}"),
+    )
 
     dataset_rows = list(_iter_dataset(dataset_path))
     total = len(dataset_rows)
