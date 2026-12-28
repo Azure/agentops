@@ -359,6 +359,25 @@
   
   
   
+  
+    <li class="md-tabs__item">
+      <a href="../stability/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Stability and versioning
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
     
   
   
@@ -1196,6 +1215,33 @@
       
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../stability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stability and versioning
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
     
   
   
@@ -1217,10 +1263,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" checked>
         
           
-          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="">
             
   
   
@@ -1238,8 +1284,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_8">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_9">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1748,12 +1794,12 @@ relationship between the repo and an Entra app.</p>
 <a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a><span class="w">  </span>--scope<span class="w"> </span><span class="s2">"/subscriptions/</span><span class="nv">$SUBSCRIPTION_ID</span><span class="s2">/resourceGroups/</span><span class="nv">$RG</span><span class="s2">"</span>
 <a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>
 <a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a><span class="c1"># 3. Federated credential - bind the app to runs of e2e.yml on the</span>
-<a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a><span class="c1">#    feature/revamp-1.0 branch. Add another credential for `main` later.</span>
+<a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a><span class="c1">#    develop branch. Add another credential for `main` if you also run it there.</span>
 <a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a>cat<span class="w"> </span>&gt;<span class="w"> </span>/tmp/fic.json<span class="w"> </span><span class="s">&lt;&lt;EOF</span>
 <a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a><span class="s">{</span>
-<a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a><span class="s">  "name": "agentops-e2e-feature-revamp-1.0",</span>
+<a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a><span class="s">  "name": "agentops-e2e-develop",</span>
 <a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a><span class="s">  "issuer": "https://token.actions.githubusercontent.com",</span>
-<a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a><span class="s">  "subject": "repo:Azure/agentops:ref:refs/heads/feature/revamp-1.0",</span>
+<a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a><span class="s">  "subject": "repo:Azure/agentops:ref:refs/heads/develop",</span>
 <a id="__codelineno-2-33" name="__codelineno-2-33" href="#__codelineno-2-33"></a><span class="s">  "audiences": ["api://AzureADTokenExchange"]</span>
 <a id="__codelineno-2-34" name="__codelineno-2-34" href="#__codelineno-2-34"></a><span class="s">}</span>
 <a id="__codelineno-2-35" name="__codelineno-2-35" href="#__codelineno-2-35"></a><span class="s">EOF</span>
@@ -1862,23 +1908,21 @@ for the full walkthrough.</p>
 <h2 id="step-5-trigger-the-workflow">Step 5 - Trigger the workflow<a class="headerlink" href="#step-5-trigger-the-workflow" title="Permanent link">&para;</a></h2>
 <p>The workflow is manual-only:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># Default: run only the offline demo + unit tests.</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>e2e.yml<span class="w"> </span>--ref<span class="w"> </span>feature/revamp-1.0
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>e2e.yml<span class="w"> </span>--ref<span class="w"> </span>develop
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
 <a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># All four live scenarios.</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>e2e.yml<span class="w"> </span>--ref<span class="w"> </span>feature/revamp-1.0<span class="w"> </span>-f<span class="w"> </span><span class="nv">scenarios</span><span class="o">=</span>all
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>e2e.yml<span class="w"> </span>--ref<span class="w"> </span>develop<span class="w"> </span>-f<span class="w"> </span><span class="nv">scenarios</span><span class="o">=</span>all
 <a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
 <a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="c1"># Just one scenario (foundry-prompt | foundry-hosted | http-aca | model-direct).</span>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>e2e.yml<span class="w"> </span>--ref<span class="w"> </span>feature/revamp-1.0<span class="w"> </span>-f<span class="w"> </span><span class="nv">scenarios</span><span class="o">=</span>http-aca
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>e2e.yml<span class="w"> </span>--ref<span class="w"> </span>develop<span class="w"> </span>-f<span class="w"> </span><span class="nv">scenarios</span><span class="o">=</span>http-aca
 <a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>
 <a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="c1"># Keep the per-run ACA app around for debugging.</span>
-<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>e2e.yml<span class="w"> </span>--ref<span class="w"> </span>feature/revamp-1.0<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>e2e.yml<span class="w"> </span>--ref<span class="w"> </span>develop<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">  </span>-f<span class="w"> </span><span class="nv">scenarios</span><span class="o">=</span>http-aca<span class="w"> </span>-f<span class="w"> </span><span class="nv">keep_resources</span><span class="o">=</span><span class="nb">true</span>
 </code></pre></div>
 <blockquote>
-<p>The <code>Run workflow</code> button only renders on the repository's <strong>default
-branch</strong>. While <code>e2e.yml</code> lives on <code>feature/revamp-1.0</code>, use the <code>gh</code>
-CLI as shown above. Once PR #108 merges to <code>main</code>, the button will
-appear in the Actions tab.</p>
+<p>You can also start the workflow from the <strong>Run workflow</strong> button in the
+Actions tab. Pick the branch to run against in the button menu.</p>
 </blockquote>
 <hr />
 <h2 id="cost-lifecycle-notes">Cost &amp; lifecycle notes<a class="headerlink" href="#cost-lifecycle-notes" title="Permanent link">&para;</a></h2>
