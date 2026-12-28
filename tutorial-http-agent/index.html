@@ -2764,8 +2764,12 @@ resources use Entra auth.</p>
 <p class="admonition-title">AZURE_OPENAI_MODEL_NAME is easy to miss</p>
 <p>If your judge deployment is named something generic like <code>chat</code>, AgentOps
 cannot tell it is a GPT-5 reasoning model from the deployment name alone.
-Without <code>AZURE_OPENAI_MODEL_NAME</code>, a GPT-5 judge returns HTTP 400 because it
-is sent the wrong token argument. Set it to the real model id.</p>
+AgentOps first tries a read-only lookup of the deployment in the Foundry
+project, which needs read access to the project (for example Azure AI
+User). When that lookup is not possible, a GPT-5 judge returns HTTP 400
+because it is sent the wrong token argument, and <code>agentops eval run</code> stops
+with an evaluator configuration error. Set <code>AZURE_OPENAI_MODEL_NAME</code> to the
+real model id to skip the lookup.</p>
 </div>
 <h3 id="wire-oidc-one-time">Wire OIDC (one time)<a class="headerlink" href="#wire-oidc-one-time" title="Permanent link">&para;</a></h3>
 <p>OIDC lets the workflow log in to Azure with a short-lived federated token, so no

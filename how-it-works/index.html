@@ -2703,6 +2703,13 @@ slower, more expensive, and may not follow the evaluator prompt format.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">AZURE_OPENAI_ENDPOINT</span><span class="o">=</span><span class="s2">"https://&lt;account&gt;.openai.azure.com/"</span>
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">AZURE_OPENAI_DEPLOYMENT</span><span class="o">=</span><span class="s2">"gpt-4o-mini"</span>
 </code></pre></div>
+<p>If the deployment name is an alias (for example <code>agentops-eval</code>), AgentOps
+reads the model behind it from the Foundry project with a read-only lookup.
+Set <code>AZURE_OPENAI_MODEL_NAME</code> (for example <code>gpt-5-mini</code>) to skip the lookup.
+That value always wins. See
+<a href="../foundry-evaluation-sdk-built-in-evaluators/#evaluator-model-resolution">Evaluator model resolution</a>
+for the order, the required permission, and the <code>max_tokens</code> troubleshooting
+entry.</p>
 <h2 id="thresholds">Thresholds<a class="headerlink" href="#thresholds" title="Permanent link">&para;</a></h2>
 <p>Threshold expressions accept:</p>
 <table>

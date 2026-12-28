@@ -1960,6 +1960,33 @@ instead of calling the target.</p>
 <p>Quality judges need a judge model deployment. Set
 <code>AZURE_OPENAI_DEPLOYMENT</code> or <code>AZURE_AI_MODEL_DEPLOYMENT_NAME</code> when local or
 cloud evaluation needs one.</p>
+<h3 id="evaluator-model-resolution">Evaluator model resolution<a class="headerlink" href="#evaluator-model-resolution" title="Permanent link">&para;</a></h3>
+<p>Reasoning models such as <code>gpt-5</code>, <code>o1</code>, <code>o3</code>, and <code>o4</code> need
+<code>max_completion_tokens</code> instead of <code>max_tokens</code>. A deployment name is only an
+alias, so a deployment called <code>agentops-eval</code> can host <code>gpt-5-mini</code>. Local
+evaluation resolves the model behind the judge deployment in this order:</p>
+<ol>
+<li><code>AZURE_OPENAI_MODEL_NAME</code> (or <code>AZURE_AI_MODEL_NAME</code>). When it is set it
+   always wins and AgentOps does not look up any metadata.</li>
+<li>A read-only lookup of the deployment in the Foundry project, through
+   <code>AZURE_AI_FOUNDRY_PROJECT_ENDPOINT</code> or <code>project_endpoint:</code>. The signed-in
+   identity needs read access to the Foundry project, for example the
+   <strong>Azure AI User</strong> role. The result is cached for the rest of the run.</li>
+<li>The deployment name itself, as a heuristic. AgentOps uses this only when
+   the lookup cannot run (no project endpoint, missing permission,
+   authentication failure, or deployment not found). It prints one warning
+   that tells you to set <code>AZURE_OPENAI_MODEL_NAME</code>.</li>
+</ol>
+<p>Set <code>AZURE_OPENAI_MODEL_NAME</code> when you want a fixed answer with no lookup, for
+example in CI identities that cannot read the Foundry project.</p>
+<h3 id="troubleshooting-max_tokens">Troubleshooting <code>max_tokens</code><a class="headerlink" href="#troubleshooting-max_tokens" title="Permanent link">&para;</a></h3>
+<p>If a run stops with <code>Unsupported parameter: 'max_tokens' is not supported with this model. Use 'max_completion_tokens' instead.</code>, the judge deployment hosts a
+reasoning model that AgentOps did not detect. AgentOps reports this as an
+evaluator configuration error and exits with code <code>1</code>. It is not a quality
+regression. Set the real model name and re-run:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nv">$env:AZURE_OPENAI_MODEL_NAME</span> <span class="p">=</span> <span class="s2">"gpt-5-mini"</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">agentops</span> <span class="n">eval</span> <span class="n">run</span>
+</code></pre></div>
 <h2 id="safety">Safety<a class="headerlink" href="#safety" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
