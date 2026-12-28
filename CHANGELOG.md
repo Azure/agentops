@@ -5,6 +5,8 @@ This format follows [Keep a Changelog](https://keepachangelog.com/) and adheres 
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-28
+
 ### Added
 - **Model deployments as Foundry cloud evaluation targets (#566).**
   `agent: model:<deployment>` with `execution: cloud` now submits a native
