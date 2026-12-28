@@ -40,7 +40,7 @@ report_app = typer.Typer(help="Reporting commands.")
 workflow_app = typer.Typer(help="CI/CD workflow commands.")
 skills_app = typer.Typer(help="Coding agent skills management.")
 prompt_app = typer.Typer(help="Foundry prompt-agent source control commands.")
-mcp_app = typer.Typer(help="MCP (Model Context Protocol) server commands.")
+mcp_app = typer.Typer(help="MCP (Model Context Protocol) server commands (experimental).")
 doctor_app = typer.Typer(
     help=(
         "Diagnose MLOps / security / responsible-AI gaps in this workspace. "
@@ -876,6 +876,7 @@ EXPLAIN_PAGES: dict[tuple[str, ...], ExplainPage] = {
         summary=(
             "Starts the AgentOps MCP server on stdio so an MCP client can call AgentOps tools directly.",
             "This is intended for coding-agent integrations, not for an HTTP browser workflow.",
+            "Experimental: tool names and arguments can change in any release. See docs/stability.md.",
         ),
         how_it_works=(
             "Imports the optional MCP server package.",
@@ -3775,7 +3776,7 @@ def cmd_prompt_pull(
 def cmd_mcp_serve(
     explain: Annotated[str | None, typer.Argument(hidden=True)] = None,
 ) -> None:
-    """Start the AgentOps MCP server on stdio.
+    """Start the AgentOps MCP server on stdio (experimental).
 
     Exposes the AgentOps workflow (init, eval run, report show, results
     summary, dataset add, list runs, workflow init) as MCP tools so that
