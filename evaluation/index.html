@@ -2330,49 +2330,20 @@ time. Mixing them silently is the most common reason a groundedness score looks
 fine while retrieval is broken.</p>
 <h2 id="import-production-traces-into-a-dataset">Import production traces into a dataset<a class="headerlink" href="#import-production-traces-into-a-dataset" title="Permanent link">&para;</a></h2>
 <p>Real traffic is the best source of eval cases, because it contains the questions
-users actually ask. <code>telemetry_imports</code> declares a named import that reads
-Azure Monitor telemetry and writes an AgentOps JSONL dataset. AgentOps generates
-the KQL, so you never pass raw query text.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">support-agent:3</span>
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="nt">dataset</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">.agentops/data/prod-candidates.jsonl</span>
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>
-<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="nt">telemetry_imports</span><span class="p">:</span>
-<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">prod-candidates</span>
-<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="w">    </span><span class="nt">source</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">azure-monitor</span>
-<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="w">    </span><span class="nt">target</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">application-insights</span>
-<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="w">    </span><span class="nt">resource_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/subscriptions/&lt;sub&gt;/resourceGroups/&lt;rg&gt;/providers/microsoft.insights/components/&lt;ai&gt;</span>
-<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="w">    </span><span class="nt">time_range</span><span class="p">:</span>
-<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a><span class="w">      </span><span class="nt">lookback_days</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">7</span>
-<a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a><span class="w">    </span><span class="nt">filters</span><span class="p">:</span>
-<a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a><span class="w">      </span><span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">support-agent</span>
-<a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a><span class="w">    </span><span class="nt">fields</span><span class="p">:</span>
-<a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a><span class="w">      </span><span class="nt">input</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">customDimensions.prompt</span>
-<a id="__codelineno-10-16" name="__codelineno-10-16" href="#__codelineno-10-16"></a><span class="w">      </span><span class="nt">response</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">customDimensions.completion</span>
-<a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a><span class="w">    </span><span class="nt">privacy</span><span class="p">:</span>
-<a id="__codelineno-10-18" name="__codelineno-10-18" href="#__codelineno-10-18"></a><span class="w">      </span><span class="nt">redact_fields</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">authorization</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">api_key</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">token</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">password</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">secret</span><span class="p p-Indicator">]</span>
-<a id="__codelineno-10-19" name="__codelineno-10-19" href="#__codelineno-10-19"></a><span class="w">      </span><span class="nt">max_field_length</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4000</span>
-<a id="__codelineno-10-20" name="__codelineno-10-20" href="#__codelineno-10-20"></a><span class="w">    </span><span class="nt">output</span><span class="p">:</span>
-<a id="__codelineno-10-21" name="__codelineno-10-21" href="#__codelineno-10-21"></a><span class="w">      </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">.agentops/data/prod-candidates.jsonl</span>
-<a id="__codelineno-10-22" name="__codelineno-10-22" href="#__codelineno-10-22"></a><span class="w">      </span><span class="nt">label_mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pending</span>
-<a id="__codelineno-10-23" name="__codelineno-10-23" href="#__codelineno-10-23"></a><span class="w">    </span><span class="nt">max_rows</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">200</span>
+users actually ask. Export the traces you care about from the Foundry portal
+(<strong>Traces</strong>) or from Application Insights as a JSON or JSONL file. Then turn them
+into reviewable dataset rows with <code>agentops eval promote-traces</code>. The command
+reads local files only. It does not query Azure or Foundry.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>agentops<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>promote-traces<span class="w"> </span>--source<span class="w"> </span>traces.jsonl<span class="w">                      </span><span class="c1"># preview the candidate rows</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>agentops<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>promote-traces<span class="w"> </span>--source<span class="w"> </span>traces.jsonl<span class="w"> </span>--label-mode<span class="w"> </span>pending<span class="w"> </span>--apply
 </code></pre></div>
-<p>Point <code>target</code> at <code>application-insights</code> (needs <code>resource_id</code>,
-<code>application_id</code>, or <code>connection_string</code>) or <code>log-analytics</code> (needs
-<code>workspace_id</code>). Use either <code>lookback_days</code> (1 to 90) or an explicit
-<code>from</code>/<code>to</code> pair, never both.</p>
-<p><code>fields</code> overrides the auto-detection for a column. AgentOps already probes the
-common shapes (<code>input</code>, <code>prompt</code>, <code>customDimensions.prompt</code>, and so on), so set
-it only when your telemetry uses a name AgentOps cannot infer.</p>
-<p>Then work the import in three steps, so nothing lands in your dataset unseen:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>agentops<span class="w"> </span>telemetry<span class="w"> </span>validate<span class="w"> </span>prod-candidates<span class="w">        </span><span class="c1"># check config and connectivity</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>agentops<span class="w"> </span>telemetry<span class="w"> </span>preview<span class="w"> </span>prod-candidates<span class="w">         </span><span class="c1"># show the generated KQL and sample rows</span>
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>agentops<span class="w"> </span>telemetry<span class="w"> </span>import<span class="w"> </span>prod-candidates<span class="w"> </span>--apply<span class="w">  </span><span class="c1"># write the JSONL dataset and manifest</span>
-</code></pre></div>
-<p><code>agentops telemetry import</code> is a dry run without <code>--apply</code>. It prints what it
-would write and touches nothing, which makes it safe to run on a shared machine.</p>
+<p>Without <code>--apply</code> the command only previews the candidates and touches nothing.
+With <code>--apply</code> it writes the dataset (by default
+<code>.agentops/data/trace-regression.jsonl</code>) plus a <code>trace-regression-manifest.json</code>
+beside it, so Doctor and the evidence pack can show trace-to-dataset readiness.
+Use <code>--max-rows</code> to start small.</p>
 <h3 id="choose-a-label-mode">Choose a label mode<a class="headerlink" href="#choose-a-label-mode" title="Permanent link">&para;</a></h3>
-<p><code>output.label_mode</code> decides what goes into the <code>expected</code> column, and it changes
+<p><code>--label-mode</code> decides what goes into the <code>expected</code> column, and it changes
 what the resulting dataset can be used for.</p>
 <table>
 <thead>
@@ -2399,20 +2370,13 @@ what the resulting dataset can be used for.</p>
 change?", not "was the answer correct?". If production was already wrong, the
 eval will happily certify the wrong answer. Use <code>pending</code> and fill the rows in
 before you make the dataset a blocking gate.</p>
-<p>Every imported row carries a <code>telemetry</code> block (trace ID, turn ID, timestamp,
-source, target, and the import name) so you can jump from a failing eval row
-back to the original production trace in Foundry or App Insights.</p>
 <h3 id="safety-notes">Safety notes<a class="headerlink" href="#safety-notes" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Do not treat production output as ground truth without review.</li>
-<li>Do not import payloads that contain personal or regulated data. <code>privacy.redact_fields</code>
-  redacts on field-name fragments only, so it will not catch secrets embedded in
-  free text. Read the <code>preview</code> output before you run with <code>--apply</code>.</li>
-<li><code>privacy.include_raw</code> is <code>false</code> by default. Leave it off unless you have a
-  specific reason, because it writes the untouched telemetry record.</li>
+<li>Do not export payloads that contain personal or regulated data. Review the
+  preview output before you run with <code>--apply</code>.</li>
 <li>Keep credentials in environment variables. <code>agentops.yaml</code> is committed.</li>
-<li><code>max_rows</code> caps the import (1 to 5000). Start small and inspect the result.</li>
-<li>Imported rows carry <code>metadata.needs_review: true</code>. Clear that flag deliberately, not in bulk.</li>
+<li>Promoted rows carry <code>metadata.needs_review: true</code>. Clear that flag deliberately, not in bulk.</li>
 </ul>
 <h2 id="mini-glossary">Mini-glossary<a class="headerlink" href="#mini-glossary" title="Permanent link">&para;</a></h2>
 <p>The tutorials defer to these definitions, so they live here once.</p>
@@ -2443,49 +2407,49 @@ the few rows and one or two evaluators that must always pass.</p>
 fields your target needs. For the complete schema, every top-level field, and
 more examples, see <a href="../foundry-evaluation-sdk-built-in-evaluators/">Built-in Evaluators</a>
 for evaluator config and the tutorials for end-to-end setups.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="s">"https://api.example.com/chat"</span>
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="nt">dataset</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">.agentops/data/support.jsonl</span>
-<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>
-<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="nt">request_field</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">message</span>
-<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="nt">response_field</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">text</span>
-<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>
-<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="nt">thresholds</span><span class="p">:</span>
-<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a><span class="w">  </span><span class="nt">coherence</span><span class="p">:</span><span class="w"> </span><span class="s">"&gt;=3"</span>
-<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a><span class="w">  </span><span class="nt">avg_latency_seconds</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;=2"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="s">"https://api.example.com/chat"</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="nt">dataset</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">.agentops/data/support.jsonl</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="nt">request_field</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">message</span>
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="nt">response_field</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">text</span>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="nt">thresholds</span><span class="p">:</span>
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="w">  </span><span class="nt">coherence</span><span class="p">:</span><span class="w"> </span><span class="s">"&gt;=3"</span>
+<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="w">  </span><span class="nt">avg_latency_seconds</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;=2"</span>
 </code></pre></div>
 <h2 id="try-it">Try it<a class="headerlink" href="#try-it" title="Permanent link">&para;</a></h2>
 <p>Run these five commands in order to go from an empty repo to a gated result.</p>
 <ol>
 <li>
 <p>Bootstrap the workspace and a starter <code>agentops.yaml</code> with the init wizard.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>agentops<span class="w"> </span>init
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>agentops<span class="w"> </span>init
 </code></pre></div>
 </li>
 <li>
 <p>Inspect the repo and get an evaluator recommendation for your target and dataset.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>agentops<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>analyze
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>agentops<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>analyze
 </code></pre></div>
 </li>
 <li>
 <p>Write the recommended eval assets once the plan looks right.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>agentops<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>init
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>agentops<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>init
 </code></pre></div>
 </li>
 <li>
 <p>Send the dataset to the target, score the responses, and gate them against thresholds.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>agentops<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>run
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>agentops<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>run
 </code></pre></div>
 </li>
 <li>
 <p>Regenerate the human-readable report from the latest results.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>agentops<span class="w"> </span>report<span class="w"> </span>generate
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>agentops<span class="w"> </span>report<span class="w"> </span>generate
 </code></pre></div>
 </li>
 </ol>
 <h2 id="run-from-your-coding-agent">Run from your coding agent<a class="headerlink" href="#run-from-your-coding-agent" title="Permanent link">&para;</a></h2>
 <p>Install the AgentOps skills so your coding agent can run these steps for you.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>agentops<span class="w"> </span>skills<span class="w"> </span>install<span class="w"> </span>--platform<span class="w"> </span>copilot
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>agentops<span class="w"> </span>skills<span class="w"> </span>install<span class="w"> </span>--platform<span class="w"> </span>copilot
 </code></pre></div>
 <p>The skills that map to evaluation are:</p>
 <table>

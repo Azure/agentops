@@ -1112,10 +1112,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#deploy-open-and-export" class="md-nav__link">
+  <a href="#create-the-workbook" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Deploy, open, and export
+        Create the workbook
       
     </span>
   </a>
@@ -1530,10 +1530,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#deploy-open-and-export" class="md-nav__link">
+  <a href="#create-the-workbook" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Deploy, open, and export
+        Create the workbook
       
     </span>
   </a>
@@ -1594,23 +1594,14 @@
 
 
 <h1 id="foundry-operations-workbook">Foundry operations workbook<a class="headerlink" href="#foundry-operations-workbook" title="Permanent link">&para;</a></h1>
-<p>The Foundry operations workbook is an Azure Monitor workbook that AgentOps
-deploys into your Log Analytics workspace. It turns the raw Azure OpenAI
-diagnostic logs behind a Foundry project into operational charts for traffic,
-latency, token consumption, and throttling. You deploy it once with a single
-command and then open it in the Azure portal alongside the rest of your
-monitoring.</p>
-<div class="admonition note">
-<p class="admonition-title">What you need installed</p>
-<p>These commands ship in every published <code>agentops-accelerator</code> release, so
-there is nothing extra to install for the CLI itself. <code>deploy</code> is the one
-that shells out to the Azure CLI, so <code>az</code> must be on <code>PATH</code> and logged in
-(<code>az login</code>). Without it, <code>deploy</code> stops with <em>The Azure CLI ('az') was not
-found on PATH</em>. Use <code>deploy --dry-run</code> to emit the ARM template instead.
-<code>open</code> and <code>export</code> do not need the Azure CLI.</p>
-</div>
+<p>The Foundry operations workbook is an Azure Monitor workbook built on your Log
+Analytics workspace. It turns the raw Azure OpenAI diagnostic logs behind a
+Foundry project into operational charts for traffic, latency, token consumption,
+and throttling. You create it once in the Azure portal from the queries in the
+<a href="../foundry-ops-workbook-kql/">KQL library</a> and then open it alongside the rest of
+your monitoring.</p>
 <h2 id="when-to-use-it">When to use it<a class="headerlink" href="#when-to-use-it" title="Permanent link">&para;</a></h2>
-<p>The workbook, the Cockpit, and Foundry each answer a different question, so pick
+<p>The workbook, the Doctor, and Foundry each answer a different question, so pick
 the surface that matches what you need.</p>
 <table>
 <thead>
@@ -1627,8 +1618,8 @@ the surface that matches what you need.</p>
 <td>Azure OpenAI platform metrics across every caller of the resource.</td>
 </tr>
 <tr>
-<td><a href="../operate/#cockpit">Cockpit</a></td>
-<td>Reviewing Doctor findings and jumping to the traces behind them.</td>
+<td><a href="../operate/#doctor-as-the-readiness-scorer">Doctor</a></td>
+<td>Reviewing readiness findings and the evidence behind them.</td>
 <td>The AgentOps workspace and its release readiness signals.</td>
 </tr>
 <tr>
@@ -1640,7 +1631,8 @@ the surface that matches what you need.</p>
 </table>
 <p>Reach for the workbook when someone asks how much the agent is being used, where
 latency is coming from, or whether you are close to a throughput limit. Reach for
-the Cockpit or Foundry when you need to inspect a specific finding or trace.</p>
+the Doctor report or the Foundry portal when you need to inspect a specific
+finding or trace.</p>
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <p>The workbook reads Azure OpenAI diagnostic logs, so those logs must be flowing
 into a Log Analytics workspace before any chart has data.</p>
@@ -1683,29 +1675,25 @@ can lag the first requests by a few minutes.</p>
 <td>The Log Analytics workspace.</td>
 </tr>
 <tr>
-<td>Deploy or update the workbook</td>
+<td>Create or update the workbook</td>
 <td>Workbook Contributor</td>
 <td>The resource group or subscription that holds the workbook.</td>
 </tr>
 </tbody>
 </table>
-<h2 id="deploy-open-and-export">Deploy, open, and export<a class="headerlink" href="#deploy-open-and-export" title="Permanent link">&para;</a></h2>
-<p>Deploy the workbook with one command from a configured workspace. AgentOps reads
-the Foundry project endpoint, discovers the linked Log Analytics workspace, and
-creates or updates the workbook in place.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>agentops<span class="w"> </span>telemetry<span class="w"> </span>dashboard<span class="w"> </span>deploy
-</code></pre></div>
-<p>Open the deployed workbook directly in the Azure portal without hunting for it in
-the resource list.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>agentops<span class="w"> </span>telemetry<span class="w"> </span>dashboard<span class="w"> </span>open
-</code></pre></div>
-<p>If you cannot deploy because you lack Workbook Contributor, export the workbook
-definition instead and hand it to someone who can import it.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>agentops<span class="w"> </span>telemetry<span class="w"> </span>dashboard<span class="w"> </span><span class="nb">export</span>
-</code></pre></div>
-<p>The export writes the workbook JSON to your workspace so a portal admin can
-create the workbook manually, or so you can commit it and deploy it through your
-own infrastructure pipeline.</p>
+<h2 id="create-the-workbook">Create the workbook<a class="headerlink" href="#create-the-workbook" title="Permanent link">&para;</a></h2>
+<p>Create the workbook in the Azure portal from the Log Analytics workspace that
+receives the diagnostic logs.</p>
+<ol>
+<li>Open the Log Analytics workspace and select <strong>Workbooks</strong>, then <strong>New</strong>.</li>
+<li>Add one query step per chart and paste the matching query from the
+   <a href="../foundry-ops-workbook-kql/">KQL library</a>.</li>
+<li>Group the charts into the four sections described below and save the
+   workbook to the resource group that holds your monitoring resources.</li>
+</ol>
+<p>To share the workbook or deploy it through your own infrastructure pipeline,
+open the <strong>Advanced Editor</strong> and copy the gallery template JSON into source
+control.</p>
 <h2 id="a-tour-of-the-four-sections">A tour of the four sections<a class="headerlink" href="#a-tour-of-the-four-sections" title="Permanent link">&para;</a></h2>
 <p>The workbook is organized into four sections that read top to bottom, from
 "how much traffic" down to "what is failing".</p>

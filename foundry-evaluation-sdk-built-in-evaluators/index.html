@@ -1859,10 +1859,9 @@ instead of calling the target.</p>
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="nt">response</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">output.answer</span>
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span><span class="nt">context</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">output.retrieval.chunks</span>
 </code></pre></div>
-<p>Telemetry import:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">agentops</span> <span class="n">telemetry</span> <span class="n">validate</span> <span class="n">prod-rag</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">agentops</span> <span class="n">telemetry</span> <span class="n">preview</span> <span class="n">prod-rag</span> <span class="p">-</span><span class="n">-rows</span> <span class="n">10</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">agentops</span> <span class="n">telemetry</span> <span class="n">import</span> <span class="n">prod-rag</span> <span class="p">-</span><span class="n">-apply</span>
+<p>Production trace import:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">agentops</span> <span class="n">eval</span> <span class="n">promote-traces</span> <span class="p">-</span><span class="n">-source</span> <span class="n">traces</span><span class="p">.</span><span class="n">jsonl</span> <span class="p">-</span><span class="n">-max-rows</span> <span class="n">10</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">agentops</span> <span class="n">eval</span> <span class="n">promote-traces</span> <span class="p">-</span><span class="n">-source</span> <span class="n">traces</span><span class="p">.</span><span class="n">jsonl</span> <span class="p">-</span><span class="n">-apply</span>
 </code></pre></div>
 <p>When comparing this page with raw SDK examples, use these mappings:</p>
 <ul>

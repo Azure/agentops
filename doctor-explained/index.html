@@ -1279,10 +1279,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#7-llm-judged-checks" class="md-nav__link">
+  <a href="#7-customising" class="md-nav__link">
     <span class="md-ellipsis">
       
-        7. LLM-judged checks
+        7. Customising
       
     </span>
   </a>
@@ -1290,10 +1290,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#9-customising" class="md-nav__link">
+  <a href="#8-the-waf-knowledge-base-editable-csv" class="md-nav__link">
     <span class="md-ellipsis">
       
-        9. Customising
+        8. The WAF knowledge base (editable CSV)
       
     </span>
   </a>
@@ -1301,10 +1301,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#10-the-waf-knowledge-base-editable-csv" class="md-nav__link">
+  <a href="#9-standards-we-anchor-to" class="md-nav__link">
     <span class="md-ellipsis">
       
-        10. The WAF knowledge base (editable CSV)
+        9. Standards we anchor to
       
     </span>
   </a>
@@ -1312,21 +1312,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#10-standards-we-anchor-to" class="md-nav__link">
+  <a href="#10-next-steps" class="md-nav__link">
     <span class="md-ellipsis">
       
-        10. Standards we anchor to
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#11-next-steps" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        11. Next steps
+        10. Next steps
       
     </span>
   </a>
@@ -1651,10 +1640,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#7-llm-judged-checks" class="md-nav__link">
+  <a href="#7-customising" class="md-nav__link">
     <span class="md-ellipsis">
       
-        7. LLM-judged checks
+        7. Customising
       
     </span>
   </a>
@@ -1662,10 +1651,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#9-customising" class="md-nav__link">
+  <a href="#8-the-waf-knowledge-base-editable-csv" class="md-nav__link">
     <span class="md-ellipsis">
       
-        9. Customising
+        8. The WAF knowledge base (editable CSV)
       
     </span>
   </a>
@@ -1673,10 +1662,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#10-the-waf-knowledge-base-editable-csv" class="md-nav__link">
+  <a href="#9-standards-we-anchor-to" class="md-nav__link">
     <span class="md-ellipsis">
       
-        10. The WAF knowledge base (editable CSV)
+        9. Standards we anchor to
       
     </span>
   </a>
@@ -1684,21 +1673,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#10-standards-we-anchor-to" class="md-nav__link">
+  <a href="#10-next-steps" class="md-nav__link">
     <span class="md-ellipsis">
       
-        10. Standards we anchor to
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#11-next-steps" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        11. Next steps
+        10. Next steps
       
     </span>
   </a>
@@ -1841,99 +1819,6 @@ journey:</p>
 the release reviewer should stop; <code>ready_with_warnings</code> means the release can be
 reviewed with explicit gaps. The underlying Doctor exit code still depends only
 on <code>--severity-fail</code>.</p>
-<h3 id="verified-azure-monitor-alerting-alerts-wired">Verified Azure Monitor alerting ("Alerts wired")<a class="headerlink" href="#verified-azure-monitor-alerting-alerts-wired" title="Permanent link">&para;</a></h3>
-<p>The Cockpit "Alerts wired" readiness card and any alert-related Doctor context
-are backed by a <strong>real, read-only inventory of Azure Monitor alert rules</strong>, not
-by a substring match in an IaC template. AgentOps resolves the Application
-Insights resource linked to the Foundry project, then lists the metric alerts
-and scheduled-query rules scoped to it and checks that each candidate rule is
-enabled, correctly scoped, has a condition, and is attached to at least one
-enabled action group. Only the <strong>count and enabled-state</strong> of action groups are
-read — receiver addresses, phone numbers, and webhook URLs are never inspected,
-logged, or emitted.</p>
-<p>The card resolves to one of six deterministic states:</p>
-<table>
-<thead>
-<tr>
-<th>State</th>
-<th>Card status</th>
-<th>Meaning</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>ready</code></td>
-<td>ok</td>
-<td>≥1 enabled rule scoped to the App Insights resource with an action group.</td>
-</tr>
-<tr>
-<td><code>no_recent_signal</code></td>
-<td>info</td>
-<td>Rules are configured and scoped, but no matching telemetry was seen in the recent window.</td>
-</tr>
-<tr>
-<td><code>not_configured</code></td>
-<td>warn</td>
-<td>No enabled rule targets the resource.</td>
-</tr>
-<tr>
-<td><code>misconfigured</code></td>
-<td>warn</td>
-<td>Rules exist but are disabled, mis-scoped, or missing an action group.</td>
-</tr>
-<tr>
-<td><code>cannot_verify</code></td>
-<td>cannot_verify</td>
-<td>The inventory could not be read (auth unavailable / insufficient RBAC / SDK missing). <strong>This never means "not configured".</strong></td>
-</tr>
-<tr>
-<td><code>not_applicable</code></td>
-<td>info / hidden</td>
-<td>No Foundry project endpoint is configured, so nothing can be inventoried.</td>
-</tr>
-</tbody>
-</table>
-<p>IaC markers (<code>Microsoft.Insights/metricAlerts</code>, <code>azurerm_monitor_metric_alert</code>,
-scheduled-query equivalents) found under <code>infra/</code>, <code>deploy/</code>, or root
-<code>*.bicep</code> / <code>*.tf</code> are surfaced <strong>only as deployment provenance</strong> in the detail
-text. A string in a template is not proof a rule is deployed and enabled, so
-provenance never upgrades the card to <code>ready</code>.</p>
-<h4 id="minimum-read-only-rbac-to-verify-alerting">Minimum read-only RBAC to verify alerting<a class="headerlink" href="#minimum-read-only-rbac-to-verify-alerting" title="Permanent link">&para;</a></h4>
-<p>To inventory alert rules without any write access, grant the identity running
-Cockpit/Doctor the built-in <strong><code>Monitoring Reader</code></strong> role at the scope that
-contains the alerting resources (typically the resource group, or the
-subscription if rules live at subscription scope):</p>
-<ul>
-<li><strong>Alert rules</strong> (<code>Microsoft.Insights/metricAlerts</code>,
-  <code>Microsoft.Insights/scheduledQueryRules</code>) — list/read.</li>
-<li><strong>Action Groups</strong> (<code>Microsoft.Insights/actionGroups</code>) — read count and
-  enabled-state only (never the receivers).</li>
-<li><strong>Application Insights</strong> component (<code>Microsoft.Insights/components</code>) — read, to
-  resolve the Foundry-linked resource id.</li>
-<li><strong>Log Analytics</strong> workspace (<code>Microsoft.OperationalInsights/workspaces</code>) —
-  read, for scheduled-query rule scopes.</li>
-</ul>
-<p><code>Monitoring Reader</code> covers all four read paths and grants no ability to create,
-mutate, delete, or test-fire any rule or action group. AgentOps is read-only by
-design and never calls an Action Group test/notification API.</p>
-<h4 id="three-signals-that-are-not-interchangeable">Three signals that are <em>not</em> interchangeable<a class="headerlink" href="#three-signals-that-are-not-interchangeable" title="Permanent link">&para;</a></h4>
-<p>Release reviewers must not conflate three distinct notification mechanisms:</p>
-<ol>
-<li><strong>Verified Azure Monitor alerting</strong> — deployed metric/scheduled-query alert
-   rules on the production App Insights resource that fire action groups when a
-   live threshold is breached. This is what the "Alerts wired" card verifies.</li>
-<li><strong>Foundry continuous-evaluation telemetry</strong> — Foundry's server-side
-   continuous evaluation of agent runs (<code>foundry_control</code>, <code>safety</code>
-   continuous-eval rules). It scores quality/safety of runs but does <strong>not</strong>
-   page anyone; a passing eval rule is not an alert.</li>
-<li><strong>CI workflow failure notification</strong> — a scheduled-Doctor or eval workflow
-   whose non-zero exit code fails the pipeline and notifies via the CI provider.
-   It gates the repository, not the running production service.</li>
-</ol>
-<p>Each answers a different question ("is production breaching a threshold right
-now", "are agent runs scoring well", "did the last CI gate pass"). A project can
-have any one without the others, so AgentOps reports them separately and never
-treats one as a substitute for another.</p>
 <h3 id="extension-point-microsoft-365-copilot-agents">Extension point: Microsoft 365 Copilot agents<a class="headerlink" href="#extension-point-microsoft-365-copilot-agents" title="Permanent link">&para;</a></h3>
 <p>The four sources above all target Azure Foundry workloads.
 <strong>Microsoft 365 Copilot agents</strong> (declarative agents shipped as
@@ -2069,7 +1954,7 @@ implementation. Pluggable detectors:</p>
 <li><code>agents-md</code> - reads <code>AGENTS.md</code>, <code>.github/copilot-instructions.md</code>,
   <code>.github/instructions.md</code>, <code>CLAUDE.md</code>.</li>
 </ul>
-<p>Deterministic findings (all <code>info</code> / <code>warning</code>, never <code>critical</code>):</p>
+<p>All findings are deterministic (<code>info</code> / <code>warning</code>, never <code>critical</code>):</p>
 <table>
 <thead>
 <tr>
@@ -2104,12 +1989,7 @@ implementation. Pluggable detectors:</p>
 </tr>
 </tbody>
 </table>
-<p>Opt-in LLM gap-analysis
-(<code>opex.spec_conformance.llm.implementation_gap</code>) runs only when both
-the global <code>checks.llm_assist.enabled</code> and
-<code>checks.operational_excellence.spec_conformance.llm_assist.enabled</code>
-flags are true (and <code>AGENTOPS_DOCTOR_LLM_ASSIST</code> is not <code>0</code>). The LLM
-rule never emits <code>critical</code>. Configure it under:</p>
+<p>Configure the check under:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">checks</span><span class="p">:</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">operational_excellence</span><span class="p">:</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">spec_conformance</span><span class="p">:</span>
@@ -2117,11 +1997,6 @@ rule never emits <code>critical</code>. Configure it under:</p>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">      </span><span class="nt">detectors</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">spec-kit</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">agents-md</span><span class="p p-Indicator">]</span>
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">      </span><span class="nt">stale_after_days</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span>
 <a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">      </span><span class="nt">skip</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[]</span>
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">      </span><span class="nt">llm_assist</span><span class="p">:</span>
-<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">        </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
-<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">        </span><span class="nt">severity_floor</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.6</span>
-<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">        </span><span class="nt">max_input_chars</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30000</span>
-<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">        </span><span class="nt">max_workspace_paths</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">200</span>
 </code></pre></div>
 <h2 id="5-a-typical-report-annotated">5. A typical report - annotated<a class="headerlink" href="#5-a-typical-report-annotated" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a># AgentOps Doctor Report
@@ -2186,117 +2061,20 @@ on critical findings such as regression detection — for example a
 baseline to 4.0, which would still pass typical <code>&gt;= 3</code> thresholds in
 <code>agentops.yaml</code> but is a meaningful drift signal worth catching.
 <code>--severity-fail warning</code> is good for nightly cron jobs that want to
-catch smaller drift before it gets bad, and matches <code>agentops workflow
-generate --doctor-gate warning</code>. Use <code>--severity-fail none</code> (or
+catch smaller drift before it gets bad, and matches <code>agentops workflow generate --doctor-gate warning</code>. Use <code>--severity-fail none</code> (or
 <code>--doctor-gate none</code>) when Doctor should remain evidence-only, such as a
 PR workflow that delegates the merge decision entirely to the eval step.
 Runtime or configuration errors still return <code>1</code>.</p>
-<h2 id="7-llm-judged-checks">7. LLM-judged checks<a class="headerlink" href="#7-llm-judged-checks" title="Permanent link">&para;</a></h2>
-<p>Every deterministic check listed above is fast, reproducible, and free
-to run in CI. But it leaves a class of signals on the table: anything
-that needs semantic judgement of the artefacts the project ships - the
-agent's system prompt, the dataset rows, the bundle's evaluator
-choice.</p>
-<p>The Doctor closes that gap with <strong>LLM-judged checks</strong>. They run on
-every <code>agentops doctor</code> invocation by default. The judge model is
-<strong>auto-discovered from the Foundry project</strong> the first time it runs:
-the Doctor lists the project's deployments, picks a chat-capable one
-(preferring mini / cheaper models to keep token cost down), caches
-the choice, and reuses it on subsequent runs.</p>
-<h3 id="six-advisory-rules">Six advisory rules<a class="headerlink" href="#six-advisory-rules" title="Permanent link">&para;</a></h3>
-<table>
-<thead>
-<tr>
-<th>Finding id</th>
-<th>Category</th>
-<th>What it audits</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>responsible_ai.llm.prompt_transparency</code></td>
-<td><code>responsible_ai</code></td>
-<td>System prompt discloses AI nature, cites sources, sets a role/scope.</td>
-</tr>
-<tr>
-<td><code>responsible_ai.llm.prompt_safety_guardrails</code></td>
-<td><code>responsible_ai</code></td>
-<td>System prompt has refusal patterns for the four harm categories (violence, self-harm, sexual, hate / unfairness).</td>
-</tr>
-<tr>
-<td><code>responsible_ai.llm.prompt_jailbreak_surface</code></td>
-<td><code>responsible_ai</code></td>
-<td>System prompt resists known trapdoor patterns (override phrasing, embedded secrets, unbounded role-play).</td>
-</tr>
-<tr>
-<td><code>responsible_ai.llm.dataset_pii_risk</code></td>
-<td><code>responsible_ai</code></td>
-<td>Sample of <code>.agentops/data/*.jsonl</code> rows scanned for PII (names, emails, phones, ids, addresses, DOBs).</td>
-</tr>
-<tr>
-<td><code>responsible_ai.llm.dataset_bias_signals</code></td>
-<td><code>responsible_ai</code></td>
-<td>Sample of dataset rows judged for demographic / role / domain / tone / happy-path skew.</td>
-</tr>
-<tr>
-<td><code>opex.llm.bundle_coverage</code></td>
-<td><code>operational_excellence</code></td>
-<td>Bundle YAML + agent description compared, missing built-in evaluators flagged.</td>
-</tr>
-</tbody>
-</table>
-<p>Findings carry <code>source: "llm_judge"</code> and a <code>[LLM-judged]</code> prefix in
-the title. Severity caps at <strong>WARNING</strong> by design - the judge is
-advisory, never fail-the-build. The judge's <code>confidence</code> and short
-<code>reasoning</code> are kept in the finding's evidence so the user can audit
-the call.</p>
-<h3 id="tuning-optional">Tuning (optional)<a class="headerlink" href="#tuning-optional" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># .agentops/agent.yaml</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nt">checks</span><span class="p">:</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="nt">llm_assist</span><span class="p">:</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">            </span><span class="c1"># default; set false to skip the suite</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">    </span><span class="nt">deployment_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">null</span><span class="w">    </span><span class="c1"># explicit override; otherwise auto-discovered</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">    </span><span class="nt">project_endpoint_env</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AZURE_AI_FOUNDRY_PROJECT_ENDPOINT</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">    </span><span class="nt">max_dataset_rows</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">50</span><span class="w">     </span><span class="c1"># cap rows sent to the judge per check</span>
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">    </span><span class="nt">min_confidence</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.6</span><span class="w">      </span><span class="c1"># findings below this are dropped silently</span>
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">    </span><span class="nt">cache_ttl_days</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span>
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">    </span><span class="nt">rules</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[]</span><span class="w">                </span><span class="c1"># empty = run all; or list rule ids to opt-in</span>
-</code></pre></div>
-<p>If you do not want the LLM-judged suite at all - for example, an
-ephemeral CI sandbox with no Foundry credentials - set
-<code>enabled: false</code> and only the deterministic checks run.</p>
-<h3 id="cost-guardrails">Cost guardrails<a class="headerlink" href="#cost-guardrails" title="Permanent link">&para;</a></h3>
-<ul>
-<li><strong>Auto-discovery prefers mini models.</strong> When picking a deployment
-  automatically, the Doctor favours <code>gpt-*-mini</code> first so judge calls
-  stay cheap by default.</li>
-<li><strong>Cache.</strong> Each judge call hashes its inputs (prompt, dataset bytes,
-  bundle YAML). Results land in <code>.agentops/cache/llm/&lt;hash&gt;.json</code>.
-  Re-running the Doctor with unchanged inputs costs zero tokens.</li>
-<li><strong>Sampling.</strong> <code>max_dataset_rows</code> caps how many rows the dataset
-  rules ship to the judge (default 50).</li>
-<li><strong>Min confidence.</strong> Low-confidence verdicts are dropped before they
-  reach the report, so the only LLM findings you see are ones the
-  judge is willing to stand behind.</li>
-</ul>
-<h3 id="suggested-fixes">Suggested fixes<a class="headerlink" href="#suggested-fixes" title="Permanent link">&para;</a></h3>
-<p>Every LLM-judged finding asks the judge for <strong>two to four concrete,
-case-specific fixes</strong> in addition to its risk verdict. Those land in
-the finding's <code>evidence.suggestions</code> list and are spliced into the
-recommendation block of <code>report.md</code>. Cockpit renders them in a
-collapsible <strong>Suggested fixes</strong> panel next to each finding. The
-panel is read-only by design - the user reviews and applies; the
-Doctor itself does not write to files.</p>
-<h2 id="9-customising">9. Customising<a class="headerlink" href="#9-customising" title="Permanent link">&para;</a></h2>
+<h2 id="7-customising">7. Customising<a class="headerlink" href="#7-customising" title="Permanent link">&para;</a></h2>
 <p>Three knobs:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>agentops doctor --categories security,responsible_ai   # only those buckets
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>agentops doctor --exclude-rules waf.security.diagnostic_settings   # silence one rule
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>agentops doctor --workspace ./other-project            # point at a different repo
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>agentops doctor --categories security,responsible_ai   # only those buckets
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>agentops doctor --exclude-rules waf.security.diagnostic_settings   # silence one rule
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>agentops doctor --workspace ./other-project            # point at a different repo
 </code></pre></div>
 <p>For thresholds, source configuration, and check toggles, edit
 <code>.agentops/agent.yaml</code>. The starter template lives in
 <code>src/agentops/templates/agent.yaml</code>.</p>
-<h2 id="10-the-waf-knowledge-base-editable-csv">10. The WAF knowledge base (editable CSV)<a class="headerlink" href="#10-the-waf-knowledge-base-editable-csv" title="Permanent link">&para;</a></h2>
+<h2 id="8-the-waf-knowledge-base-editable-csv">8. The WAF knowledge base (editable CSV)<a class="headerlink" href="#8-the-waf-knowledge-base-editable-csv" title="Permanent link">&para;</a></h2>
 <p>The Doctor ships with a <strong>packaged baseline</strong> at
 <a href="https://github.com/Azure/agentops/blob/main/src/agentops/agent/knowledge/waf-checklist.csv"><code>src/agentops/agent/knowledge/waf-checklist.csv</code></a>.
 It maps every Doctor finding id to a row that names its WAF pillar,
@@ -2321,7 +2099,7 @@ excluded by design.</p>
 <p>The workspace file is meant to be committed to git alongside the
 rest of <code>.agentops/</code>, so the override is reproducible across team
 members and CI.</p>
-<h2 id="10-standards-we-anchor-to">10. Standards we anchor to<a class="headerlink" href="#10-standards-we-anchor-to" title="Permanent link">&para;</a></h2>
+<h2 id="9-standards-we-anchor-to">9. Standards we anchor to<a class="headerlink" href="#9-standards-we-anchor-to" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Microsoft Well-Architected Framework for AI workloads</strong>  -
   https://learn.microsoft.com/azure/well-architected/ai/. Source of
@@ -2334,13 +2112,12 @@ members and CI.</p>
   ship in <code>.agentops/waf-checklist.csv</code>. Each Doctor finding cites
   the matching WAF item and links to the Microsoft Learn page.</li>
 </ul>
-<h2 id="11-next-steps">11. Next steps<a class="headerlink" href="#11-next-steps" title="Permanent link">&para;</a></h2>
+<h2 id="10-next-steps">10. Next steps<a class="headerlink" href="#10-next-steps" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Walk through a full setup with Azure resources: pick a
   <a href="../tutorials/">tutorial</a>.</li>
-<li>Open the workspace command center: <code>agentops cockpit</code> shows eval
-  history, Doctor findings, CI/CD status, telemetry readiness, and
-  Foundry/Azure navigation.</li>
+<li>Review runtime signals where they live: the Foundry portal
+  (<strong>Monitor</strong>, <strong>Evaluations</strong>, <strong>Traces</strong>) and Azure Monitor.</li>
 <li>Audit a repo from CI: there's a ready-made GitHub Actions cron in
   the tutorial.</li>
 </ul>

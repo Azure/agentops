@@ -864,17 +864,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#20-open-cockpit" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        20. Open Cockpit
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#what-you-walk-away-knowing" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1937,17 +1926,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#20-open-cockpit" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        20. Open Cockpit
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#what-you-walk-away-knowing" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1992,14 +1970,14 @@
 <h1 id="prompt-agent-tutorial">Prompt agent tutorial<a class="headerlink" href="#prompt-agent-tutorial" title="Permanent link">&para;</a></h1>
 <p>Use this tutorial when you want a Foundry-managed prompt agent referenced as
 <code>name:version</code>. You build a small Travel Agent in Foundry, then use AgentOps to
-add a PR gate that catches regressions before merge, a dev deploy, Doctor
-evidence, and Cockpit.</p>
+add a PR gate that catches regressions before merge, a dev deploy, and Doctor
+evidence.</p>
 <p>You will do four things:</p>
 <ol>
 <li><strong>Evaluate</strong> a prompt agent while you experiment in sandbox.</li>
 <li><strong>Ship</strong> the prompt through GitHub so the same reviewed file deploys to dev.</li>
 <li><strong>Monitor</strong> the dev run with traces, telemetry, and Doctor findings.</li>
-<li><strong>Operate</strong> with release evidence, thresholds, and a Cockpit summary.</li>
+<li><strong>Operate</strong> with release evidence, thresholds, and the Doctor report.</li>
 </ol>
 <pre class="mermaid"><code>flowchart LR
     E["&lt;b&gt;Evaluate&lt;/b&gt;&lt;br/&gt;Author in sandbox&lt;br/&gt;Run evals"]
@@ -2083,7 +2061,7 @@ fingerprints, not the Foundry version numbers. Step 15 walks through a real
 </code></pre></div>
 <p>Then install AgentOps and confirm the CLI:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">python</span> <span class="n">-m</span> <span class="n">pip</span> <span class="n">install</span> <span class="n">-U</span> <span class="n">pip</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">python</span> <span class="n">-m</span> <span class="n">pip</span> <span class="n">install</span> <span class="s2">"agentops-accelerator[cockpit]"</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">python</span> <span class="n">-m</span> <span class="n">pip</span> <span class="n">install</span> <span class="n">agentops-accelerator</span>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">agentops</span> <span class="p">-</span><span class="n">-version</span>
 </code></pre></div>
 <h2 id="2-install-the-skills">2. Install the skills<a class="headerlink" href="#2-install-the-skills" title="Permanent link">&para;</a></h2>
@@ -3211,59 +3189,6 @@ records the paths, SHA-256 hashes, and ACS coverage in
 <code>.agentops/release/latest/evidence.json</code>; the controls still run in their
 owning tools.</p>
 </div>
-<h2 id="20-open-cockpit">20. Open Cockpit<a class="headerlink" href="#20-open-cockpit" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-58-1" name="__codelineno-58-1" href="#__codelineno-58-1"></a><span class="n">agentops</span> <span class="n">cockpit</span> <span class="p">-</span><span class="n">-workspace</span> <span class="p">.</span>
-</code></pre></div>
-<p>Cockpit starts a read-only local server at <code>http://127.0.0.1:8090</code> (Ctrl+C to
-stop). It reflects the active azd environment (<code>sandbox</code>). To inspect dev, stop
-Cockpit, set <code>defaultEnvironment: dev</code> in <code>.azure/config.json</code> (or export
-<code>AZURE_ENV_NAME=dev</code>), and rerun.</p>
-<p>Read the page top to bottom and confirm each card:</p>
-<table>
-<thead>
-<tr>
-<th>Section</th>
-<th>What to confirm</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>Foundry connection</strong></td>
-<td>Project <code>travel-agent-sandbox</code>, tenant resolved, Agent <code>travel-agent:2</code>.</td>
-</tr>
-<tr>
-<td><strong>Observability readiness</strong></td>
-<td>Trace setup and sampling status from the latest Doctor analysis.</td>
-</tr>
-<tr>
-<td><strong>AgentOps Doctor</strong></td>
-<td>The same rollup as step 19: 2 critical plus warnings.</td>
-</tr>
-<tr>
-<td><strong>Local eval history</strong></td>
-<td>Your step 19 <code>agentops eval run</code> as the latest entry.</td>
-</tr>
-<tr>
-<td><strong>Quality metrics</strong></td>
-<td>coherence, fluency, similarity, response_completeness trend cards.</td>
-</tr>
-<tr>
-<td><strong>Production telemetry</strong></td>
-<td>App Insights p95 (~11.7s) and error rate (~12%), the source of the two criticals.</td>
-</tr>
-<tr>
-<td><strong>CI/CD Pipelines</strong></td>
-<td>The <code>pr</code> and <code>dev</code> workflows; qa, prod, and scheduled absent (expected).</td>
-</tr>
-<tr>
-<td><strong>Next actions</strong></td>
-<td>The prioritized backlog Cockpit derives from open findings.</td>
-</tr>
-</tbody>
-</table>
-<p>Cockpit runs no checks and mutates nothing; it renders the <code>results.json</code>, Doctor
-report, and evidence pack you already produced, and links out to Foundry and
-Azure Monitor for live runtime data.</p>
 <h2 id="what-you-walk-away-knowing">What you walk away knowing<a class="headerlink" href="#what-you-walk-away-knowing" title="Permanent link">&para;</a></h2>
 <p>You built a complete prompt-agent release loop and now understand:</p>
 <ul>
@@ -3271,7 +3196,7 @@ Azure Monitor for live runtime data.</p>
 <li>Why AgentOps identifies a release by its <code>prompt_sha256</code> and <code>git_sha</code>, not by per-project Foundry version numbers.</li>
 <li>How the PR gate stages a candidate in sandbox, runs a conversation-aware eval, and blocks on eval thresholds or Doctor criticals.</li>
 <li>How a regression is caught at PR time by two independent gates, and how the fix flows straight back through deploy.</li>
-<li>How traces become continuous-evaluation datasets, and how Doctor, the evidence pack, and Cockpit turn signals into a ship or no-ship call.</li>
+<li>How traces become continuous-evaluation datasets, and how Doctor and the evidence pack turn signals into a ship or no-ship call.</li>
 </ul>
 <p>What you built: two Foundry projects, a source-controlled prompt with a rubric and
 multi-turn dataset, generated PR and dev deploy workflows on GitHub Actions with
@@ -3295,7 +3220,7 @@ OIDC, and release evidence you can attach to any PR.</p>
 <tbody>
 <tr>
 <td><code>Azure/agentops</code></td>
-<td>CLI, workflows, PR gate, Doctor, Cockpit.</td>
+<td>CLI, workflows, PR gate, Doctor.</td>
 </tr>
 <tr>
 <td><code>microsoft-foundry</code> skill (optional)</td>

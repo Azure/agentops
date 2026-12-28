@@ -848,17 +848,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#16-open-cockpit" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        16. Open Cockpit
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#what-you-walk-away-knowing" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1849,17 +1838,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#16-open-cockpit" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        16. Open Cockpit
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#what-you-walk-away-knowing" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1906,7 +1884,7 @@
 the agent for you as a managed runtime, so you deploy code and Foundry serves
 it behind a stable endpoint. The worked example is a small Travel Agent, and you
 use AgentOps to add a PR gate that catches regressions before merge, a dev
-deploy, Doctor evidence, and Cockpit.</p>
+deploy, and Doctor evidence.</p>
 <p>A hosted agent is not an HTTP agent. With an HTTP agent you run the web server
 yourself and wire the telemetry by hand. With a hosted agent the Foundry runtime
 serves the request and emits the trace for you, so <code>invoke_agent</code> spans show up
@@ -1918,7 +1896,7 @@ If your agent runs as a URL service you operate yourself, use the
 <li><strong>Evaluate</strong> the hosted agent while you experiment in sandbox.</li>
 <li><strong>Ship</strong> the code through GitHub so the same reviewed commit deploys to dev.</li>
 <li><strong>Monitor</strong> the dev run with server-side traces, telemetry, and Doctor findings.</li>
-<li><strong>Operate</strong> with release evidence, thresholds, and a Cockpit summary.</li>
+<li><strong>Operate</strong> with release evidence, thresholds, and the Doctor report.</li>
 </ol>
 <pre class="mermaid"><code>flowchart LR
     E["&lt;b&gt;Evaluate&lt;/b&gt;&lt;br/&gt;Deploy to sandbox&lt;br/&gt;Run evals"]
@@ -2009,12 +1987,9 @@ version numbers.</p>
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="p">.\.</span><span class="n">venv</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">Activate</span><span class="p">.</span><span class="n">ps1</span>
 </code></pre></div>
 <p>Then install AgentOps and confirm the CLI:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">python</span> <span class="n">-m</span> <span class="n">pip</span> <span class="n">install</span> <span class="s2">"agentops-accelerator[cockpit]"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">python</span> <span class="n">-m</span> <span class="n">pip</span> <span class="n">install</span> <span class="n">agentops-accelerator</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">agentops</span> <span class="p">-</span><span class="n">-help</span>
 </code></pre></div>
-<p>The <code>[cockpit]</code> extra is what makes <code>agentops cockpit</code> work in step 13. Without
-it, the CLI installs fine and the eval commands run, but Cockpit raises an
-<code>ImportError</code>.</p>
 <h2 id="2-install-the-skills">2. Install the skills<a class="headerlink" href="#2-install-the-skills" title="Permanent link">&para;</a></h2>
 <p>Install the AgentOps Copilot skills so your coding agent can read the repo and
 propose the GitHub and Azure wiring for you:</p>
@@ -2125,7 +2100,7 @@ same-named agent there.</p>
 <p>Cloud runs publish implicitly and land in the New Foundry Evaluations panel.</p>
 </div>
 <p>The wizard writes local Azure values to <code>.agentops/.env</code> so they stay out of
-source control while eval, Doctor, and Cockpit commands resolve the same
+source control while eval and Doctor commands resolve the same
 workspace. The Foundry project endpoint lives there, not in <code>agentops.yaml</code>.
 Later runtime commands discover the connected App Insights resource through the
 Azure AI Projects SDK. If the project has no resource attached, or your identity
@@ -2260,7 +2235,7 @@ operation and wait a couple of minutes if telemetry is not visible yet:</p>
 </code></pre></div>
 <p>The division of labor is the same as the prompt-agent tutorial: Foundry and
 Azure Monitor run live observability; AgentOps checks whether those signals are
-wired into eval gates, Doctor findings, Cockpit, and release evidence.</p>
+wired into eval gates, Doctor findings, and release evidence.</p>
 <h2 id="10-force-a-regression-compare-then-fix-it">10. Force a regression, compare, then fix it<a class="headerlink" href="#10-force-a-regression-compare-then-fix-it" title="Permanent link">&para;</a></h2>
 <p>Prove the gate works. First keep the good run as a baseline. Every run writes a
 <code>results.json</code> under <code>.agentops/results/&lt;timestamp&gt;/</code>, so note the directory from
@@ -2324,19 +2299,12 @@ git SHA:</p>
 sibling) with the git SHA, the eval result, and the readiness findings. This is
 what you cite when someone asks which release is in production and whether it
 passed its gate.</p>
-<h2 id="16-open-cockpit">16. Open Cockpit<a class="headerlink" href="#16-open-cockpit" title="Permanent link">&para;</a></h2>
-<p>Read the whole loop in one place:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="n">agentops</span> <span class="n">cockpit</span>
-</code></pre></div>
-<p>Cockpit shows the latest eval, the Doctor findings, and the release evidence for
-the workspace, so you can make the ship call from a single summary instead of
-five browser tabs.</p>
 <h2 id="what-you-walk-away-knowing">What you walk away knowing<a class="headerlink" href="#what-you-walk-away-knowing" title="Permanent link">&para;</a></h2>
 <ul>
 <li>A hosted agent is served by the Foundry runtime, so <code>invoke_agent</code> traces reach App Insights without any instrumentation code in the agent.</li>
 <li>The git commit SHA is the stable identity across sandbox, dev, qa, and prod, because Foundry version numbers are local to each project.</li>
 <li>AgentOps evaluates the hosted endpoint with local eval, keeps a stable <code>results.json</code> contract, and blocks regressions in CI.</li>
-<li>Doctor evidence and Cockpit tie a deploy to a passing evaluation and a git SHA, so release decisions are grounded in signals, not vibes.</li>
+<li>Doctor evidence ties a deploy to a passing evaluation and a git SHA, so release decisions are grounded in signals, not vibes.</li>
 </ul>
 <h3 id="where-to-go-next">Where to go next<a class="headerlink" href="#where-to-go-next" title="Permanent link">&para;</a></h3>
 <ul>

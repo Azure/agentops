@@ -1552,7 +1552,7 @@
 <h1 id="agentops-doctor-checks-reference"><code>agentops doctor</code> — checks reference<a class="headerlink" href="#agentops-doctor-checks-reference" title="Permanent link">&para;</a></h1>
 <p>This page is the canonical inventory of every check the AgentOps
 Doctor runs. Each row tells you the <strong>finding id</strong> that surfaces in
-<code>report.md</code> / the cockpit, the <strong>WAF pillar</strong> the check belongs to,
+<code>report.md</code>, the <strong>WAF pillar</strong> the check belongs to,
 the <strong>data source</strong> it reads, and the <strong>detection signal</strong> (the rule
 itself, in plain English).</p>
 <blockquote>
@@ -1568,18 +1568,12 @@ when you want a printable browser view, or <code>--format markdown --out</code> 
 you want a shareable document. Use this page for the deeper "how each
 rule detects the signal" reference.</p>
 </blockquote>
-<p>Two conventions across the table:</p>
-<ul>
-<li><strong>Mechanism = <code>programmatic</code></strong> — the rule is deterministic: an SDK
-  call, a KQL query, a regex, a timestamp comparison, or a statistic.
-  Fast, reproducible, free to run, and always on.</li>
-<li><strong>Mechanism = <code>llm-judged</code></strong> — the rule asks a judge model to look
-  at semantic signals a regex can't see (jailbreak surface, evaluator
-  coverage, etc.). Gated by <code>checks.llm_assist.enabled</code>, capped at
-  <code>warning</code> severity, never affects CI exit codes.</li>
-</ul>
+<p>Every rule is <strong>programmatic</strong> (the Mechanism column): it is deterministic
+and reads one or more data sources. It runs an SDK call, a KQL query, a
+regex, a timestamp comparison, or a statistic. Rules are fast, reproducible,
+free to run, and always on.</p>
 <h2 id="data-sources">Data sources<a class="headerlink" href="#data-sources" title="Permanent link">&para;</a></h2>
-<p>The Doctor reaches Azure through six sources, all configured in
+<p>The Doctor reaches Azure through five sources, all configured in
 <code>.agentops/agent.yaml</code>:</p>
 <table>
 <thead>
@@ -1611,8 +1605,6 @@ rule detects the signal" reference.</p>
 </tr>
 </tbody>
 </table>
-<p>The LLM-judged rules additionally use the Foundry project's OpenAI
-client (auto-discovered) as the judge model.</p>
 <p>Azure sources fail open. When Doctor cannot authenticate, infer an AZD
 environment, match a single Azure AI account, or read a resource, it
 records a diagnostic with the reason and suggested setup step instead of
@@ -1664,13 +1656,6 @@ stopping the whole run.</p>
 <td><code>azure_monitor</code></td>
 <td>programmatic</td>
 <td>KQL hits on <code>gen_ai.response.finish_reasons contains content_filter</code></td>
-</tr>
-<tr>
-<td><code>responsible_ai.llm.prompt_jailbreak_surface</code></td>
-<td>info / warning</td>
-<td><code>foundry_control</code></td>
-<td>llm-judged</td>
-<td>judge model scans system prompt for override-phrasing, embedded secrets, unbounded role-play</td>
 </tr>
 </tbody>
 </table>
@@ -1827,13 +1812,6 @@ stopping the whole run.</p>
 <td>no <code>max_tokens:</code> or <code>max_completion_tokens:</code> declared in any <code>agentops.yaml</code> / bundle YAML that configures a model</td>
 </tr>
 <tr>
-<td><code>opex.llm.bundle_coverage</code></td>
-<td>info / warning</td>
-<td><code>workspace_files</code></td>
-<td>llm-judged</td>
-<td>judge compares bundle YAML against agent description and flags missing built-ins</td>
-</tr>
-<tr>
 <td><code>opex.spec_conformance.spec_missing</code></td>
 <td>warning</td>
 <td><code>workspace_files</code></td>
@@ -1874,13 +1852,6 @@ stopping the whole run.</p>
 <td><code>workspace_files</code></td>
 <td>programmatic</td>
 <td>spec <code>agent_id</code> doesn't match <code>agentops.yaml</code></td>
-</tr>
-<tr>
-<td><code>opex.spec_conformance.llm.implementation_gap</code></td>
-<td>info / warning</td>
-<td><code>workspace_files</code></td>
-<td>llm-judged</td>
-<td>judge compares spec capabilities to workspace fingerprint</td>
 </tr>
 </tbody>
 </table>
@@ -2000,34 +1971,6 @@ stopping the whole run.</p>
 <td><code>foundry_control</code></td>
 <td>programmatic</td>
 <td>any <code>evaluation_rule.enabled == false</code></td>
-</tr>
-<tr>
-<td><code>responsible_ai.llm.prompt_transparency</code></td>
-<td>info / warning</td>
-<td><code>foundry_control</code></td>
-<td>llm-judged</td>
-<td>judge scans agent instructions for AI-disclosure / source-citation / role-scope</td>
-</tr>
-<tr>
-<td><code>responsible_ai.llm.prompt_safety_guardrails</code></td>
-<td>info / warning</td>
-<td><code>foundry_control</code></td>
-<td>llm-judged</td>
-<td>judge looks for refusal patterns across the four harm categories</td>
-</tr>
-<tr>
-<td><code>responsible_ai.llm.dataset_pii_risk</code></td>
-<td>info / warning</td>
-<td><code>workspace_files</code></td>
-<td>llm-judged</td>
-<td>judge scans <code>.agentops/data/*.jsonl</code> sample for PII</td>
-</tr>
-<tr>
-<td><code>responsible_ai.llm.dataset_bias_signals</code></td>
-<td>info / warning</td>
-<td><code>workspace_files</code></td>
-<td>llm-judged</td>
-<td>judge scores dataset sample for demographic / role / domain / tone skew</td>
 </tr>
 </tbody>
 </table>

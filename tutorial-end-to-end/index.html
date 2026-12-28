@@ -893,17 +893,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#12-open-cockpit" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        12. Open Cockpit
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#completion-checklist" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1827,17 +1816,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#12-open-cockpit" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        12. Open Cockpit
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#completion-checklist" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1967,7 +1945,7 @@ review.</p>
 <tr>
 <td>9</td>
 <td>Review readiness</td>
-<td>AgentOps Doctor, Cockpit, evidence pack</td>
+<td>AgentOps Doctor, evidence pack</td>
 <td>Answers "can we ship it, and where is the proof?"</td>
 <td><code>evidence.md</code></td>
 </tr>
@@ -2011,8 +1989,7 @@ deployment explicitly (for example <code>rg-agentops-travel-&lt;your-alias&gt;</
 Replace <code>&lt;your-alias&gt;</code> with a short unique suffix when multiple people share
 the same subscription. Resource group names are unique within a subscription;
 Foundry / AI Services resource names should also be unique enough to avoid
-Azure naming conflicts. Also ask the skill/tool to grant or verify <code>Foundry
-User</code> access for your signed-in user (some portal screens still call this
+Azure naming conflicts. Also ask the skill/tool to grant or verify <code>Foundry User</code> access for your signed-in user (some portal screens still call this
 <code>Azure AI User</code>) and <code>Cognitive Services OpenAI User</code> data-plane access for
 your signed-in user plus any Foundry/Azure AI managed identities that will
 call evaluator models. A single shared resource group is easiest for demos
@@ -2061,7 +2038,7 @@ prompts.</p>
 <tbody>
 <tr>
 <td>Azure CLI is installed and <code>az login</code> succeeds with the tenant that owns the Foundry project.</td>
-<td>AgentOps, Foundry SDK calls, Doctor, Cockpit, and CI setup all need the same Azure identity context.</td>
+<td>AgentOps, Foundry SDK calls, Doctor, and CI setup all need the same Azure identity context.</td>
 </tr>
 <tr>
 <td>You have the Foundry project endpoint and can create or publish one Travel Agent target.</td>
@@ -2073,7 +2050,7 @@ prompts.</p>
 </tr>
 <tr>
 <td>Application Insights is connected to the Foundry project or agent runtime, or you can create/attach it. For Foundry trace-to-dataset flows, you can also grant Reader on App Insights and its backing Log Analytics workspace to the Foundry project managed identity.</td>
-<td>Foundry Traces, Operate metrics/Ask AI when available, trace sampling, Azure Monitor, Doctor, Cockpit, and evidence links need telemetry.</td>
+<td>Foundry Traces, Operate metrics/Ask AI when available, trace sampling, Azure Monitor, Doctor, and evidence links need telemetry.</td>
 </tr>
 <tr>
 <td>You can deploy or expose any hosted endpoint that CI will call.</td>
@@ -2107,13 +2084,13 @@ prompts.</p>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">python</span> <span class="n">-m</span> <span class="n">venv</span> <span class="p">.</span><span class="n">venv</span>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="p">.\.</span><span class="n">venv</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">Activate</span><span class="p">.</span><span class="n">ps1</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="n">python</span> <span class="n">-m</span> <span class="n">pip</span> <span class="n">install</span> <span class="n">-U</span> <span class="n">pip</span>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="n">python</span> <span class="n">-m</span> <span class="n">pip</span> <span class="n">install</span> <span class="s2">"agentops-accelerator[cockpit]"</span> <span class="n">fastapi</span> <span class="s2">"uvicorn[standard]"</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="n">python</span> <span class="n">-m</span> <span class="n">pip</span> <span class="n">install</span> <span class="n">agentops-accelerator</span>
 <a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="n">az</span> <span class="n">login</span>
 </code></pre></div>
 <p>For normal usage, prefer the published package above. For this tutorial path,
 install the aligned reference branch so the CLI, generated workflows, and
 tutorial steps stay in sync:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">python</span> <span class="n">-m</span> <span class="n">pip</span> <span class="n">install</span> <span class="s2">"agentops-accelerator[cockpit] @ git+https://github.com/Azure/agentops.git@develop"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">python</span> <span class="n">-m</span> <span class="n">pip</span> <span class="n">install</span> <span class="s2">"agentops-accelerator @ git+https://github.com/Azure/agentops.git@develop"</span>
 </code></pre></div>
 <p>You will provide the target values through the interactive <code>agentops init</code>
 wizard. The evaluator endpoint/deployment is separate: set it only when running
@@ -2133,7 +2110,7 @@ evaluation runner, skill guidance, and AgentOps readiness evidence.</p>
 <tbody>
 <tr>
 <td><code>Azure/agentops</code></td>
-<td>Repo-side release readiness, Doctor, Cockpit, and evidence layer.</td>
+<td>Repo-side release readiness, Doctor, and evidence layer.</td>
 </tr>
 <tr>
 <td><code>microsoft/ai-agent-evals</code></td>
@@ -2280,8 +2257,7 @@ OpenAI data-plane actions on the parent account. Subscription <code>Owner</code>
 also insufficient: its built-in role definition has <code>actions: ["*"]</code> but
 <code>dataActions: []</code>. Skipping the OpenAI role is what causes the eval to fail
 later with <code>PermissionDenied</code> on
-<code>Microsoft.CognitiveServices/accounts/OpenAI/deployments/chat/
-completions/action</code>.</p>
+<code>Microsoft.CognitiveServices/accounts/OpenAI/deployments/chat/ completions/action</code>.</p>
 <p>If your skill/tool already confirmed these role assignments, treat the commands
 below as a verification/fallback step. Otherwise, run these assignments once per
 AI Services account that hosts a Foundry project you will evaluate against. Cloud
@@ -2375,7 +2351,7 @@ project has no resource attached, or your identity cannot read it, run
 target and dataset. Those defaults only come from the scaffolded starter file.</p>
 <p>The wizard saves <code>agent</code> and <code>dataset</code> to <code>agentops.yaml</code>. The <code>.agentops/.env</code>
 file is intentional: AgentOps keeps local Azure values out of source control
-while eval, Doctor, and Cockpit commands resolve the same workspace environment.
+while eval and Doctor commands resolve the same workspace environment.
 The Foundry project endpoint lives there instead of in <code>agentops.yaml</code>; if you
 force an App Insights connection string later, it is saved there too. Existing
 azd workspaces keep using <code>.azure/&lt;env&gt;/.env</code>.</p>
@@ -2635,7 +2611,7 @@ rows.</p>
 <tr>
 <td>Live trace</td>
 <td>Run one playground prompt for a Prompt Agent, or call the hosted endpoint a few times. Open the agent <strong>Traces</strong> tab, wait 2-5 minutes if needed, and click the Trace ID. In the modal, inspect spans plus the <strong>Input + Output</strong> and <strong>Metadata</strong> tabs.</td>
-<td>Evidence and Cockpit link reviewers back to the runtime view.</td>
+<td>Evidence links reviewers back to the runtime view.</td>
 </tr>
 <tr>
 <td>Operate summary</td>
@@ -2654,8 +2630,8 @@ rows.</p>
 </tr>
 </tbody>
 </table>
-<p>For the screen recording, make the Foundry side visible before opening AgentOps
-Cockpit:</p>
+<p>For the screen recording, make the Foundry side visible before opening the AgentOps
+Doctor report:</p>
 <table>
 <thead>
 <tr>
@@ -2697,7 +2673,7 @@ Cockpit:</p>
 </tr>
 </tbody>
 </table>
-<p>Then open AgentOps Doctor/Cockpit to show the complement: repo-side gates,
+<p>Then open the AgentOps Doctor report and evidence pack to show the complement: repo-side gates,
 workflow state, evidence, findings, and links back to those official Foundry and
 Azure Monitor surfaces.</p>
 <p>If runtime discovery does not find a connected App Insights resource, or your
@@ -2873,8 +2849,7 @@ managed red-team scans.</p>
 <p>Use the same Doctor output rules from step 9: a multi-minute run is normal,
 pre-flight warnings explain access or telemetry-discovery gaps, and <code>blocked</code>
 means the evidence needs review.</p>
-<p>Cockpit links back to Foundry Red Teaming so reviewers can drill into the
-managed scan results.</p>
+<p>Open Foundry Red Teaming to drill into the managed scan results.</p>
 <h2 id="11-promote-production-traces-into-regression-candidates">11. Promote production traces into regression candidates<a class="headerlink" href="#11-promote-production-traces-into-regression-candidates" title="Permanent link">&para;</a></h2>
 <p>Export reviewed Foundry or Application Insights traces to JSON/JSONL. Preview
 the conversion first:</p>
@@ -2892,66 +2867,6 @@ the conversion first:</p>
 <p>This writes reviewable regression candidates under <code>.agentops/data/</code>. AgentOps
 does not claim they are human-approved truth. They are candidates until the team
 reviews and accepts them.</p>
-<h2 id="12-open-cockpit">12. Open Cockpit<a class="headerlink" href="#12-open-cockpit" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-47-1" name="__codelineno-47-1" href="#__codelineno-47-1"></a><span class="n">agentops</span> <span class="n">cockpit</span> <span class="p">-</span><span class="n">-workspace</span> <span class="p">.</span>
-</code></pre></div>
-<p>Cockpit starts a read-only local web server and prints
-<code>http://127.0.0.1:8090</code>. Open that URL in your browser; press <code>Ctrl+C</code> in
-the terminal to stop it. It reflects the <strong>active azd environment</strong>
-(<code>sandbox</code>, from <code>defaultEnvironment</code> in <code>.azure/config.json</code>) — there is no
-URL switch. To inspect <code>dev</code>, stop Cockpit, point the active env at <code>dev</code>
-(set <code>defaultEnvironment: dev</code> in <code>.azure/config.json</code>, or export
-<code>AZURE_ENV_NAME=dev</code>), then rerun the command.</p>
-<p>Read the page top to bottom and confirm each card:</p>
-<table>
-<thead>
-<tr>
-<th>Section</th>
-<th>What to confirm</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>Foundry connection</strong></td>
-<td>The Foundry project and tenant resolve, and the agent identity matches your <code>agentops.yaml</code> target.</td>
-</tr>
-<tr>
-<td><strong>Open in Foundry</strong></td>
-<td>The deep-links open your project in the correct tenant.</td>
-</tr>
-<tr>
-<td><strong>Observability readiness</strong></td>
-<td>Trace setup / sampling status from the latest Doctor analysis.</td>
-</tr>
-<tr>
-<td><strong>AgentOps Doctor</strong></td>
-<td>The same finding rollup from the Doctor / evidence-pack step (criticals first, then warnings).</td>
-</tr>
-<tr>
-<td><strong>Local eval history</strong></td>
-<td>Your <code>agentops eval run</code> baseline and regression reruns appear.</td>
-</tr>
-<tr>
-<td><strong>Quality metrics</strong></td>
-<td>Evaluator score trends from your runs.</td>
-</tr>
-<tr>
-<td><strong>Production telemetry</strong></td>
-<td>App Insights latency / error snapshot (or a clear "no live traffic" state in a fresh workspace).</td>
-</tr>
-<tr>
-<td><strong>CI/CD Pipelines</strong></td>
-<td>The workflows you generated are listed.</td>
-</tr>
-<tr>
-<td><strong>Next actions</strong></td>
-<td>The prioritized backlog Cockpit derives from the open findings.</td>
-</tr>
-</tbody>
-</table>
-<p>Cockpit does not run checks or mutate anything — it renders the latest
-<code>results.json</code>, Doctor report, and evidence pack you already produced, and
-links out to Foundry / Azure Monitor for live runtime data.</p>
 <h2 id="completion-checklist">Completion checklist<a class="headerlink" href="#completion-checklist" title="Permanent link">&para;</a></h2>
 <p>You are ready for a release review when:</p>
 <ul>

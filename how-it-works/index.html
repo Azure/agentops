@@ -1926,7 +1926,7 @@
 <h1 id="how-it-works">How It Works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h1>
 <p>This document is the single source of truth for understanding the AgentOps architecture. Read it before making any changes.</p>
 <h2 id="what-is-agentops">What Is AgentOps?<a class="headerlink" href="#what-is-agentops" title="Permanent link">&para;</a></h2>
-<p>AgentOps is a <strong>standalone Python CLI, local Cockpit, and skill set</strong> that helps
+<p>AgentOps is a <strong>standalone Python CLI and skill set</strong> that helps
 teams answer the Foundry release question: <strong>can we ship this agent, and where
 is the proof?</strong> It:</p>
 <ol>
@@ -1941,7 +1941,7 @@ red-teaming, datasets, and Microsoft-hosted evaluation drilldown. AgentOps
 references the candidate those tools produced and adds the repo-controlled
 release proof:
 config, gates, artifacts, PR reports, Doctor diagnostics, release evidence,
-trace-to-regression promotion, and Cockpit links back to Foundry/Azure Monitor.</p>
+and trace-to-regression promotion.</p>
 <h3 id="key-principles">Key Principles<a class="headerlink" href="#key-principles" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -2016,7 +2016,7 @@ trace-to-regression promotion, and Cockpit links back to Foundry/Azure Monitor.<
 <a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a>    │   ├── preflight.py       # Pre-flight checks (workspace, auth, Foundry, App Insights)
 <a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a>    │   └── trace_promotion.py # Trace export → dataset candidates
 <a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a>    │
-<a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a>    ├── agent/                 # Doctor and local Cockpit
+<a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a>    ├── agent/                 # Doctor
 <a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a>    ├── mcp/                   # `agentops mcp serve` Model Context Protocol server
 <a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a>    │
 <a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a>    ├── utils/                 # Shared helpers (yaml load, logging, colors)
@@ -2097,8 +2097,7 @@ the setup.</p>
     J --&gt; L["Deterministic CI/CD"]
     K --&gt; L
     L --&gt; M["agentops doctor"]
-    M --&gt; N["doctor --evidence-pack"]
-    N --&gt; O["agentops cockpit"]</code></pre>
+    M --&gt; N["doctor --evidence-pack"]</code></pre>
 <p>For AI Landing Zone projects, <code>workflow analyze</code> surfaces the official
 <code>scripts/Invoke-PreflightChecks.ps1</code> path when present. Generated azd workflows
 run that preflight before <code>azd provision</code>, and Doctor reports AI Landing Zone
@@ -2293,40 +2292,12 @@ single prompt to paste into Copilot.</p>
 <td>Pull Foundry prompt-agent instructions into a prompt file</td>
 </tr>
 <tr>
-<td><code>agentops telemetry validate &lt;name&gt;</code></td>
-<td>Validate a named telemetry import without querying Azure</td>
-</tr>
-<tr>
-<td><code>agentops telemetry preview &lt;name&gt;</code></td>
-<td>Query Azure Monitor and print a small dataset preview</td>
-</tr>
-<tr>
-<td><code>agentops telemetry import &lt;name&gt;</code></td>
-<td>Import telemetry into the configured JSONL output path</td>
-</tr>
-<tr>
-<td><code>agentops telemetry dashboard deploy</code></td>
-<td>Deploy the Foundry operations workbook to Azure Monitor</td>
-</tr>
-<tr>
-<td><code>agentops telemetry dashboard open</code></td>
-<td>Open the Foundry operations workbook in the Azure portal</td>
-</tr>
-<tr>
-<td><code>agentops telemetry dashboard export</code></td>
-<td>Export the packaged workbook JSON to a local path</td>
-</tr>
-<tr>
 <td><code>agentops doctor [--evidence-pack]</code></td>
 <td>Run the AgentOps Doctor and optionally write release evidence</td>
 </tr>
 <tr>
 <td><code>agentops doctor explain</code></td>
 <td>Long-form Doctor manual</td>
-</tr>
-<tr>
-<td><code>agentops cockpit</code></td>
-<td>Local read-only Cockpit UI (FastAPI) that links out to Foundry</td>
 </tr>
 <tr>
 <td><code>agentops workflow analyze</code></td>
@@ -2342,7 +2313,7 @@ single prompt to paste into Copilot.</p>
 </tr>
 <tr>
 <td><code>agentops mcp serve</code></td>
-<td>Run AgentOps as an MCP server for code agents</td>
+<td>Run AgentOps as an MCP server for code agents (experimental)</td>
 </tr>
 </tbody>
 </table>
@@ -2441,7 +2412,7 @@ an actionable error.</p>
 <tr>
 <td><code>agent</code></td>
 <td>no</td>
-<td>Target identifier. See "Target kinds" below. Omit it to run in project-observability-only mode (Doctor and Cockpit against the Foundry project with no evaluation target). Required for <code>eval run</code>, <code>prompt pull</code>, and the azd eval paths.</td>
+<td>Target identifier. See "Target kinds" below. Omit it to run in project-observability-only mode (Doctor against the Foundry project with no evaluation target). Required for <code>eval run</code>, <code>prompt pull</code>, and the azd eval paths.</td>
 </tr>
 <tr>
 <td><code>dataset</code></td>
@@ -2778,7 +2749,7 @@ AgentOps release-readiness flow.</p>
 (New Foundry). Dispatch happens in
 <a href="https://github.com/Azure/agentops/blob/main/src/agentops/pipeline/orchestrator.py">src/agentops/pipeline/orchestrator.py</a>.</p>
 <h2 id="pre-flight-checks">Pre-flight checks<a class="headerlink" href="#pre-flight-checks" title="Permanent link">&para;</a></h2>
-<p><code>agentops doctor</code> and <code>agentops cockpit</code> run a short pre-flight before doing
+<p><code>agentops doctor</code> runs a short pre-flight before doing
 real work. It lives in
 <a href="https://github.com/Azure/agentops/blob/main/src/agentops/services/preflight.py">src/agentops/services/preflight.py</a>
 and reports <strong>all</strong> rows at once instead of stopping at the first problem:</p>
@@ -2796,7 +2767,7 @@ and reports <strong>all</strong> rows at once instead of stopping at the first p
 check never raises into the CLI. The default policy is advisory: warnings
 print and the command continues. For CI gating, pass <code>--strict-preflight</code>
 to <code>agentops doctor</code> so any failure exits non-zero. Pass <code>--no-preflight</code>
-to <code>doctor</code> or <code>cockpit</code> to skip the checks entirely.</p>
+to <code>doctor</code> to skip the checks entirely.</p>
 <h2 id="invocation-strategies-target-kind-wire-call">Invocation strategies (target kind → wire call)<a class="headerlink" href="#invocation-strategies-target-kind-wire-call" title="Permanent link">&para;</a></h2>
 <p>There is no longer a free-form <code>backend:</code> field. The invocation
 strategy is derived from the target kind resolved by <code>classify_agent()</code>:</p>
@@ -2904,8 +2875,7 @@ metric that regressed (not just the worst one) and explaining what
 changed between the two commits (agent version, model, dataset,
 evaluators, or thresholds) with a suggested corrective action. The
 section lists these as "Changed between runs", not as a proven cause: an
-agent version bump is reported as such (for example <code>travel-agent:1 →
-travel-agent:2</code>) because AgentOps does not yet compare the agent's
+agent version bump is reported as such (for example <code>travel-agent:1 → travel-agent:2</code>) because AgentOps does not yet compare the agent's
 instructions or code, so it cannot tell whether the prompt, the model,
 the tools, or the code changed inside that version. When
 either run was published to Foundry (<code>execution: cloud</code>, or local
@@ -2930,11 +2900,6 @@ Foundry cloud evaluation runs because local history is too short (see
 happens, the regression finding's recommendation says so explicitly (e.g.
 <code>attribution unavailable: run has no commit (fetched from cloud)</code>) instead
 of silently omitting the insight.</p>
-<p>Cockpit's dashboard also gains an "Evaluation Version History" section
-listing every locally recorded run, newest first, with its commit, which
-metrics (if any) regressed relative to the previous run in its lineage by
-name, and what changed - shown regardless of whether that run regressed, so
-you can browse the causal trail over time.</p>
 <h2 id="testing">Testing<a class="headerlink" href="#testing" title="Permanent link">&para;</a></h2>
 <p>Tests live in <code>tests/</code> and are organized as:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>tests/

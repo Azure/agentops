@@ -1625,7 +1625,7 @@ those signals into a repeatable release loop:</p>
 <li>Stable <code>results.json</code> and PR-friendly <code>report.md</code></li>
 <li>Doctor diagnostics and release evidence</li>
 <li>Trace-to-dataset promotion</li>
-<li>Generated workflows and a local Cockpit</li>
+<li>Generated workflows</li>
 </ul>
 <p>Use Foundry for runtime, evaluation, observability, and official drilldown. Use
 AgentOps to keep the release contract close to the code: initialize, evaluate,
@@ -1656,10 +1656,6 @@ can both use.</p>
 <td><code>evidence.md</code> / <code>evidence.json</code></td>
 <td>Release approval: the proof package for the ship/no-ship decision.</td>
 </tr>
-<tr>
-<td>Cockpit</td>
-<td>Local review: latest evals, Doctor findings, evidence, and next actions in one view.</td>
-</tr>
 </tbody>
 </table>
 <h2 id="reference-architecture">Reference architecture<a class="headerlink" href="#reference-architecture" title="Permanent link">&para;</a></h2>
@@ -1682,7 +1678,7 @@ evaluation set.</p>
 </tr>
 <tr>
 <td><strong>AgentOps Accelerator</strong></td>
-<td>Keep release readiness close to the repo: config, datasets, evaluation gates, Doctor diagnostics, Cockpit views, CI workflows, thresholds, and release evidence.</td>
+<td>Keep release readiness close to the repo: config, datasets, evaluation gates, Doctor diagnostics, CI workflows, thresholds, and release evidence.</td>
 </tr>
 <tr>
 <td><strong>Foundry</strong></td>
@@ -1916,8 +1912,8 @@ Rubric evaluator dimensions are treated as first-class metric names.</p>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nt">acs_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">acs.yaml</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="nt">redteam_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">.agentops/governance/redteam-plan.md</span>
 </code></pre></div>
-<p>AgentOps records path, hash, status, and ACS checkpoint coverage in Doctor,
-Cockpit, and release evidence. ASSERT execution, ACS enforcement, Guided
+<p>AgentOps records path, hash, status, and ACS checkpoint coverage in Doctor
+and release evidence. ASSERT execution, ACS enforcement, Guided
 Guardrail setup, and red-team scans remain in their owning tools.</p>
 <h2 id="evaluation-scenarios">Evaluation Scenarios<a class="headerlink" href="#evaluation-scenarios" title="Permanent link">&para;</a></h2>
 <p>AgentOps auto-selects common evaluation patterns from the dataset:</p>

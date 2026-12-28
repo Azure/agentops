@@ -1552,13 +1552,16 @@ evidence pack that proves a release is ready for production.</p>
 <p class="admonition-title">Install in 60 seconds</p>
 <p>Install the package, bootstrap a workspace, and drop the skills into your
 coding agent.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"agentops-accelerator[cockpit]"</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>agentops<span class="w"> </span>init
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>agentops<span class="w"> </span>skills<span class="w"> </span>install<span class="w"> </span>--platform<span class="w"> </span>copilot
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>uv
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>uv<span class="w"> </span>tool<span class="w"> </span>install<span class="w"> </span>agentops-accelerator
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>agentops<span class="w"> </span>init
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>agentops<span class="w"> </span>skills<span class="w"> </span>install<span class="w"> </span>--platform<span class="w"> </span>copilot
 </code></pre></div>
-<p>Use the <code>[cockpit]</code> option when you want the local Cockpit.</p>
+<p><a href="https://docs.astral.sh/uv/">uv</a> downloads packages in parallel and is
+usually several times faster than pip for this package.
+<code>pip install agentops-accelerator</code> also works.</p>
 <p>To install a specific release directly from GitHub:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"agentops-accelerator[cockpit] @ git+https://github.com/Azure/agentops.git@vX.Y.Z"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>uv<span class="w"> </span>tool<span class="w"> </span>install<span class="w"> </span><span class="s2">"agentops-accelerator @ git+https://github.com/Azure/agentops.git@vX.Y.Z"</span>
 </code></pre></div>
 <p>Replace <code>vX.Y.Z</code> with the desired release tag.</p>
 </div>

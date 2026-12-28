@@ -1636,8 +1636,7 @@ as the <code>dataset</code> value:</p>
 <li>Azure-hosted runners use managed identity when configured.</li>
 </ul>
 <p>AgentOps does not accept dataset-specific tokens, SAS URLs, storage account
-keys, or connection strings. Grant the running identity <code>Storage Blob Data
-Reader</code>, preferably at container scope. ADLS Gen2 path ACLs may also be
+keys, or connection strings. Grant the running identity <code>Storage Blob Data Reader</code>, preferably at container scope. ADLS Gen2 path ACLs may also be
 required.</p>
 <p>For each analysis or evaluation operation, AgentOps downloads one read-only
 snapshot and applies the same JSONL validation and evaluator selection used for
