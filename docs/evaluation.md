@@ -38,11 +38,13 @@ Foundry visibility is opt-in:
 |---|---|---|
 | `execution: local` or omitted | AgentOps invokes the target and scores rows locally. | Local `results.json` and `report.md` only. |
 | `execution: local` plus `publish: true` | AgentOps keeps the local run as source of truth, then uploads metrics and row results. | Classic Foundry Evaluations. |
-| `execution: cloud` | Foundry runs the agent and evaluators server-side. | New Foundry Evaluations. |
+| `execution: cloud` | Foundry runs the agent or model deployment and the evaluators server-side. | New Foundry Evaluations. |
 
 `execution: cloud` needs a target Foundry can resolve on its own: a prompt agent
-declared as `name:version`, or a hosted agent endpoint whose URL contains
-`/agents/<name>/versions/<version>`. AgentOps parses the name and version out of
+declared as `name:version`, a hosted agent endpoint whose URL contains
+`/agents/<name>/versions/<version>`, or a model deployment declared as
+`model:<deployment>` (see
+[Evaluate a model deployment in Foundry cloud](#evaluate-a-model-deployment-in-foundry-cloud)). AgentOps parses the name and version out of
 that URL and builds the server-side target from it, so you do not have to
 duplicate the reference. Only the name and version are used. The run is
 submitted against the project in `AZURE_AI_FOUNDRY_PROJECT_ENDPOINT`, so that
@@ -50,9 +52,9 @@ endpoint must point at the project that holds the agent version. A hosted
 endpoint without the versioned path is rejected with a message telling you to
 add it or set `agent: <name>:<version>`.
 
-Generic HTTP endpoints and raw model deployments always use the local runner; to
-make those results visible in Foundry, use `publish: true`, which targets the
-Classic Foundry Evaluations upload path.
+Generic HTTP endpoints always use the local runner. To make those results
+visible in Foundry, use `publish: true`, which targets the Classic Foundry
+Evaluations upload path.
 
 If you configure Application Insights, AgentOps also emits telemetry spans so
 the run can be inspected through Foundry tracing or Azure Monitor Logs. That is
@@ -283,7 +285,8 @@ eval assets.
 ## Where the run executes
 
 The `execution:` field decides where the evaluation actually runs. Local is the
-default and works for every target. Cloud runs a Foundry agent server-side. The
+default and works for every target. Cloud runs a Foundry agent or model
+deployment server-side. The
 azd recipe path delegates to an azd evaluation flow — either the current
 `azd ai eval` surface or the legacy `azd ai agent eval` one, chosen by the
 recipe. See [Delegating to azd](#delegating-to-azd) below.
@@ -293,11 +296,91 @@ recipe. See [Delegating to azd](#delegating-to-azd) below.
 | Foundry prompt agent (`name:version`) | Yes | Yes | Cloud for official Foundry runs; local for fast feedback |
 | Foundry hosted agent URL | Yes, when the URL contains `/agents/<name>/versions/<version>` | Yes | Cloud when the endpoint carries the versioned path; otherwise local, optionally `publish: true` |
 | Generic HTTP/JSON endpoint | No | Yes | Local runner; optionally `publish: true` |
-| Raw model deployment (`model:<name>`) | No | Yes | Local runner |
+| Raw model deployment (`model:<name>`) | Yes | Yes | Cloud to review or compare deployments in Foundry. Local for fast feedback |
 
 For prompt-agent CI pipelines that need a merge or deploy gate, prefer cloud
 eval. Foundry executes the managed evaluation and AgentOps enforces thresholds,
 baselines, Doctor readiness, and release evidence.
+
+## Evaluate a model deployment in Foundry cloud
+
+Use this path when you want Foundry to call a model deployment directly and
+score its answers, with no agent in between. A common case is comparing two
+deployed models on the same dataset and the same evaluators.
+
+```yaml
+version: 1
+agent: model:gpt-4.1-mini        # the model deployment under test
+dataset: .agentops/data/smoke.jsonl
+execution: cloud
+# project_endpoint: "https://<resource>.services.ai.azure.com/api/projects/<project>"
+```
+
+AgentOps creates a native Foundry evaluation and run. The run uses the
+`azure_ai_target_completions` data source with this target:
+
+```json
+{"type": "azure_ai_model", "model": "gpt-4.1-mini"}
+```
+
+Each row's `input` field becomes the user message through the
+`{{item.input}}` template. Foundry calls the deployment, then the evaluators
+score the generated answer through `{{sample.output_text}}`. Other columns
+such as `expected` and `context` map to evaluator inputs exactly as they do
+for agent targets. AgentOps does not send `sampling_params`, so the
+deployment's default sampling settings apply.
+
+**Target and judge are separate.** The model under test comes from
+`agent: model:<deployment>`. The judge deployment that AI-assisted evaluators
+(coherence, fluency, similarity, and others) use to grade answers comes from
+`AZURE_OPENAI_DEPLOYMENT` or `AZURE_AI_MODEL_DEPLOYMENT_NAME`. The CLI prints
+both, and `cloud_evaluation.json` records them as `target` and
+`judge_deployment`. If the two are the same deployment, the CLI warns that the
+model grades its own answers.
+
+**Prerequisites**
+
+- The model deployment exists in the Foundry project that
+  `AZURE_AI_FOUNDRY_PROJECT_ENDPOINT` (or `project_endpoint`) points to.
+- A judge deployment is set in `AZURE_OPENAI_DEPLOYMENT` or
+  `AZURE_AI_MODEL_DEPLOYMENT_NAME` when the run uses AI-assisted evaluators.
+- Every dataset row has a non-empty string `input` field. AgentOps checks
+  this before it submits the run.
+- You are signed in (`az login`, managed identity, or a service principal)
+  with access to the project.
+
+**Costs.** Foundry bills tokens for both deployments. The target deployment
+generates one answer per row, and the judge deployment runs once per row for
+each AI-assisted evaluator.
+
+**Compare two deployments.** Run the same config twice with a different
+`agent: model:...` value each time. Keep the dataset, evaluators, and judge
+deployment the same so only the model under test changes. Use `--baseline` to
+diff the second run against the first.
+
+```powershell
+agentops eval run --output .agentops/results/gpt-4.1-mini
+# edit agentops.yaml: agent: model:gpt-4.1
+agentops eval run --output .agentops/results/gpt-4.1 --baseline .agentops/results/gpt-4.1-mini/results.json
+```
+
+**Results.** The CLI polls the run until it ends. A completed run writes
+`results.json`, `report.md`, and `cloud_evaluation.json`. The CLI prints the
+Foundry report URL when the service returns one. When it does not, the CLI
+prints `eval_id` and `run_id`, which are also saved in `cloud_evaluation.json`
+so you can find the run in the Foundry portal. A failed or canceled run is
+reported as a runtime error with exit code `1`, along with the status and the
+report URL or the IDs. AgentOps never imports local scores into a cloud run.
+
+**Limitations**
+
+- Scores can differ from local model evaluation. Foundry hosts the evaluator
+  versions and prompts, and AgentOps does not control them.
+- Latency is measured on the Foundry side, so `avg_latency_seconds` is not
+  reported and its threshold is skipped.
+- Only built-in evaluators that map to Foundry `azure_ai_evaluator` criteria
+  run in the cloud. Custom evaluators are skipped with a warning.
+- Plain HTTP/JSON endpoints still need `execution: local`.
 
 ## Delegating to azd
 

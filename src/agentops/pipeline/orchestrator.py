@@ -318,9 +318,10 @@ def _run_evaluation_cloud_snapshot(
     options: RunOptions,
     snapshot: DatasetSnapshot,
 ) -> RunResult:
-    """Cloud execution: Foundry invokes the agent + evaluators server-side.
+    """Cloud execution: Foundry invokes the target + evaluators server-side.
 
-    The agent is invoked exactly once - on Foundry's side. AgentOps does
+    The target is a Foundry agent or a Foundry model deployment
+    (``model:<deployment>``). It is invoked exactly once - on Foundry's side. AgentOps does
     not run the row-by-row local loop. After the cloud run completes we
     download the per-row ``output_items`` and reshape them into the same
     :class:`RunResult` schema that local execution produces, so
@@ -337,14 +338,17 @@ def _run_evaluation_cloud_snapshot(
         options.agent_override or config.agent,
         config.protocol,
     )
-    if target.kind not in {"foundry_prompt", "foundry_hosted"}:
+    from agentops.pipeline import cloud_runner
+
+    is_model_target = target.kind == "model_direct"
+    if target.kind not in cloud_runner._CLOUD_TARGET_KINDS:
+        raise ValueError(cloud_runner.unsupported_cloud_target_message(target.kind))
+    if is_model_target and not (target.deployment or "").strip():
         raise ValueError(
-            "execution: cloud only supports Foundry agents - either a "
-            "'name:version' prompt agent or a hosted agent endpoint URL "
-            f"containing '/agents/<name>/versions/<version>'; got "
-            f"target.kind={target.kind!r}."
+            "execution: cloud with a model target needs a deployment name. "
+            "Set 'agent: model:<deployment>' in agentops.yaml."
         )
-    if not target.name or not target.version:
+    if not is_model_target and (not target.name or not target.version):
         raise ValueError(
             "execution: cloud could not derive an agent name/version from "
             f"{target.raw!r}. Foundry runs the agent server-side and needs "
@@ -409,11 +413,19 @@ def _run_evaluation_cloud_snapshot(
         f"{style('|', 'dim')} python {py} "
         f"{style('|', 'dim')} config: {style(options.config_path.name, 'cyan')}"
     )
-    progress(
-        f"execution: {style('cloud', 'bold')} - Foundry will run the agent "
-        f"and {style(str(len(presets)), 'bold')} evaluator(s) server-side. "
-        f"Agent: {style(target.raw, 'bold')}."
-    )
+    if is_model_target:
+        progress(
+            f"execution: {style('cloud', 'bold')} - Foundry will call the model "
+            f"deployment and run {style(str(len(presets)), 'bold')} "
+            f"evaluator(s) server-side. Target (model under test): "
+            f"{style(str(target.deployment), 'bold')}."
+        )
+    else:
+        progress(
+            f"execution: {style('cloud', 'bold')} - Foundry will run the agent "
+            f"and {style(str(len(presets)), 'bold')} evaluator(s) server-side. "
+            f"Agent: {style(target.raw, 'bold')}."
+        )
     progress(f"Dataset source: {style(dataset_provenance, 'cyan')}.")
     if skipped_runtime:
         progress(
@@ -446,7 +458,6 @@ def _run_evaluation_cloud_snapshot(
             "agentops.yaml or the AZURE_AI_FOUNDRY_PROJECT_ENDPOINT env var."
         )
 
-    from agentops.pipeline import cloud_runner
     from agentops.pipeline import cloud_results
 
     with telemetry.eval_run_span(
@@ -561,6 +572,8 @@ def _run_evaluation_cloud_snapshot(
                 "status": published.status,
                 "report_url": published.report_url,
                 "dataset": published.dataset,
+                "target": dict(published.target),
+                "judge_deployment": published.judge_deployment,
             },
         },
     )
@@ -584,8 +597,13 @@ def _run_evaluation_cloud_snapshot(
 
     progress(
         f"Submitted to {style('New Foundry Evaluations', 'bold')}: "
-        f"{style(published.report_url or '(no portal URL)', 'cyan')}"
+        f"{style(published.report_url or '(no portal URL returned, use the eval_id and run_id below)', 'cyan')}"
     )
+    if published.target.get("kind") == "model":
+        progress(
+            f"  target=model:{published.target.get('deployment')} "
+            f"judge={published.judge_deployment or '(none)'}"
+        )
     progress(
         f"  eval_id={published.eval_id} run_id={published.run_id} "
         f"status={style(published.status, 'green' if published.status == 'completed' else 'yellow')} "
