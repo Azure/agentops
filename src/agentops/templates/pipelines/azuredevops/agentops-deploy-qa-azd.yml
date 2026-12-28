@@ -74,8 +74,8 @@ __AILZ_PREFLIGHT_COMMAND__
             inputs:
               versionSpec: "3.11"
           - bash: |
-              python -m pip install --upgrade pip
-              python -m pip install "agentops-accelerator__AGENTOPS_INSTALL_SPEC__"
+              python -m pip install --upgrade uv
+              python -m uv pip install --system "agentops-accelerator__AGENTOPS_INSTALL_SPEC__"
             displayName: Install AgentOps Toolkit
 
 __EVAL_TASKS__

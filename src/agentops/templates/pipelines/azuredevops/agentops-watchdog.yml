@@ -1,7 +1,7 @@
 # AgentOps — Scheduled doctor (Azure DevOps Pipelines)
 #
 # Runs `agentops doctor` on a daily cron. Restores the previous
-# run's history.jsonl from a pipeline artifact so the Doctor cockpit
+# run's history.jsonl from a pipeline artifact so Doctor
 # carries trend data across executions.
 #
 # Setup mirrors agentops-pr.yml (variable group `agentops`, service
@@ -64,8 +64,8 @@ stages:
               scriptType: bash
               scriptLocation: inlineScript
               inlineScript: |
-                python -m pip install --upgrade pip
-                python -m pip install "agentops-accelerator[cockpit]__AGENTOPS_INSTALL_SPEC__"
+                python -m pip install --upgrade uv
+                python -m uv pip install --system "agentops-accelerator__AGENTOPS_INSTALL_SPEC__"
                 agentops doctor --workspace . --out .agentops/agent/report.md \
                   --severity-fail critical --evidence-pack
             env:

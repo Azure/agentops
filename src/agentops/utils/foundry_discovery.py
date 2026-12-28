@@ -53,18 +53,18 @@ _PROJECT_MANAGED_IDENTITY_APPINSIGHTS_ERROR = (
 _NO_APPINSIGHTS_CONNECTION_ERROR = "No Application Insights connection found."
 
 
-# Per-process cache so the cockpit does not re-query Foundry on every
-# page load. Successful results are remembered for a long window
+# Per-process cache so repeated commands do not re-query Foundry on every
+# call. Successful results are remembered for a long window
 # (discovery rarely changes); failures are remembered for a short
-# window so transient blips do not pin the cockpit into the error
-# state across many reloads.
+# window so transient blips do not pin callers into the error
+# state across many calls.
 _SUCCESS_TTL_SECONDS = 30 * 60
 _FAILURE_TTL_SECONDS = 60
 _cache_lock = threading.Lock()
 _cache: dict[str, Tuple[float, Optional[str], Optional[str]]] = {}
 
 # Separate cache for target-discovery listings so re-prompting the init
-# wizard (or a cockpit refresh) does not re-hit Azure. Keyed by
+# wizard does not re-hit Azure. Keyed by
 # ``"<kind>:<endpoint>"``. Successful lookups (reason is None) are held for
 # the long window even when the list is empty (an empty project is a stable
 # fact); failures use the short window so transient blips clear quickly.
@@ -202,7 +202,7 @@ def check_foundry_project_reachable_with_reason(
     except ImportError:
         return (
             False,
-            "azure-ai-projects / azure-identity not installed in the cockpit's "
+            "azure-ai-projects / azure-identity not installed in this "
             "Python environment. Install with "
             "`pip install azure-ai-projects azure-identity`.",
         )
@@ -242,11 +242,11 @@ def resolve_appinsights_connection_with_reason(
     string and ``error_reason`` is ``None``. On failure, the
     connection string is ``None`` and ``error_reason`` is a short,
     user-actionable explanation suitable for surfacing in the
-    cockpit tile.
+    Doctor or pre-flight output.
 
     Successful results are cached in-process for 30 minutes; failure
     results for 60 seconds (so a transient Foundry hiccup does not
-    pin the cockpit into the error state for half an hour).
+    pin callers into the error state for half an hour).
     """
     if not project_endpoint:
         return None, "no AZURE_AI_FOUNDRY_PROJECT_ENDPOINT set"
@@ -261,7 +261,7 @@ def resolve_appinsights_connection_with_reason(
     except ImportError:
         reason = (
             "azure-ai-projects / azure-identity not installed in the "
-            "cockpit's Python environment. Install with "
+            "current Python environment. Install with "
             "`pip install azure-ai-projects azure-identity`."
         )
         log.debug(reason)
@@ -355,7 +355,7 @@ def resolve_appinsights_connection(project_endpoint: str) -> Optional[str]:
 
     Returns ``None`` on any failure. See
     :func:`resolve_appinsights_connection_with_reason` for the
-    diagnostic-aware variant used by the cockpit.
+    diagnostic-aware variant used by pre-flight and Doctor.
     """
     conn, _ = resolve_appinsights_connection_with_reason(project_endpoint)
     return conn
@@ -382,7 +382,7 @@ def resolve_appinsights_resource_id_with_reason(
         from azure.identity import DefaultAzureCredential
     except ImportError:
         reason = (
-            "azure-ai-projects / azure-identity not installed in the cockpit's "
+            "azure-ai-projects / azure-identity not installed in this "
             "Python environment. Install with "
             "`pip install azure-ai-projects azure-identity`."
         )

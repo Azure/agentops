@@ -43,17 +43,20 @@ See [What's new](whats-new.md) for major updates by month.
     coding agent.
 
     ```bash
-    pip install "agentops-accelerator[cockpit]"
+    python -m pip install uv
+    uv tool install agentops-accelerator
     agentops init
     agentops skills install --platform copilot
     ```
 
-    Use the `[cockpit]` option when you want the local Cockpit.
+    [uv](https://docs.astral.sh/uv/) downloads packages in parallel and is
+    usually several times faster than pip for this package.
+    `pip install agentops-accelerator` also works.
 
     To install a specific release directly from GitHub:
 
     ```bash
-    python -m pip install "agentops-accelerator[cockpit] @ git+https://github.com/Azure/agentops.git@vX.Y.Z"
+    uv tool install "agentops-accelerator @ git+https://github.com/Azure/agentops.git@vX.Y.Z"
     ```
 
     Replace `vX.Y.Z` with the desired release tag.

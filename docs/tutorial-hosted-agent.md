@@ -4,7 +4,7 @@ Use this tutorial when your agent is a **Foundry Hosted Agent**. Foundry runs
 the agent for you as a managed runtime, so you deploy code and Foundry serves
 it behind a stable endpoint. The worked example is a small Travel Agent, and you
 use AgentOps to add a PR gate that catches regressions before merge, a dev
-deploy, Doctor evidence, and Cockpit.
+deploy, and Doctor evidence.
 
 A hosted agent is not an HTTP agent. With an HTTP agent you run the web server
 yourself and wire the telemetry by hand. With a hosted agent the Foundry runtime
@@ -18,7 +18,7 @@ You will do four things:
 1. **Evaluate** the hosted agent while you experiment in sandbox.
 2. **Ship** the code through GitHub so the same reviewed commit deploys to dev.
 3. **Monitor** the dev run with server-side traces, telemetry, and Doctor findings.
-4. **Operate** with release evidence, thresholds, and a Cockpit summary.
+4. **Operate** with release evidence, thresholds, and the Doctor report.
 
 ```mermaid
 flowchart LR
@@ -109,13 +109,9 @@ python -m venv .venv
 Then install AgentOps and confirm the CLI:
 
 ```powershell
-python -m pip install "agentops-accelerator[cockpit]"
+python -m pip install agentops-accelerator
 agentops --help
 ```
-
-The `[cockpit]` extra is what makes `agentops cockpit` work in step 13. Without
-it, the CLI installs fine and the eval commands run, but Cockpit raises an
-`ImportError`.
 
 ## 2. Install the skills
 
@@ -247,7 +243,7 @@ auth_header_env: HOSTED_AGENT_TOKEN
     Cloud runs publish implicitly and land in the New Foundry Evaluations panel.
 
 The wizard writes local Azure values to `.agentops/.env` so they stay out of
-source control while eval, Doctor, and Cockpit commands resolve the same
+source control while eval and Doctor commands resolve the same
 workspace. The Foundry project endpoint lives there, not in `agentops.yaml`.
 Later runtime commands discover the connected App Insights resource through the
 Azure AI Projects SDK. If the project has no resource attached, or your identity
@@ -368,7 +364,7 @@ dependencies
 
 The division of labor is the same as the prompt-agent tutorial: Foundry and
 Azure Monitor run live observability; AgentOps checks whether those signals are
-wired into eval gates, Doctor findings, Cockpit, and release evidence.
+wired into eval gates, Doctor findings, and release evidence.
 
 ## 10. Force a regression, compare, then fix it
 
@@ -456,24 +452,12 @@ sibling) with the git SHA, the eval result, and the readiness findings. This is
 what you cite when someone asks which release is in production and whether it
 passed its gate.
 
-## 16. Open Cockpit
-
-Read the whole loop in one place:
-
-```powershell
-agentops cockpit
-```
-
-Cockpit shows the latest eval, the Doctor findings, and the release evidence for
-the workspace, so you can make the ship call from a single summary instead of
-five browser tabs.
-
 ## What you walk away knowing
 
 - A hosted agent is served by the Foundry runtime, so `invoke_agent` traces reach App Insights without any instrumentation code in the agent.
 - The git commit SHA is the stable identity across sandbox, dev, qa, and prod, because Foundry version numbers are local to each project.
 - AgentOps evaluates the hosted endpoint with local eval, keeps a stable `results.json` contract, and blocks regressions in CI.
-- Doctor evidence and Cockpit tie a deploy to a passing evaluation and a git SHA, so release decisions are grounded in signals, not vibes.
+- Doctor evidence ties a deploy to a passing evaluation and a git SHA, so release decisions are grounded in signals, not vibes.
 
 ### Where to go next
 

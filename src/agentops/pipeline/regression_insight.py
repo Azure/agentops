@@ -1,8 +1,8 @@
 """Deterministic diffing between two evaluation runs.
 
 Used both to explain a detected regression (see ``build_regression_insight``)
-and to power Cockpit's version-history view, which lists what changed
-between consecutive runs independent of whether a regression occurred.
+and to list what changed between consecutive runs independent of whether
+a regression occurred.
 
 Comparisons are made purely from fields already recorded on each run's
 ``RunResult`` (target, config, dataset, evaluators, thresholds) - no git
@@ -366,7 +366,7 @@ def agent_identity_from_fields(
     raw: Optional[str],
 ) -> Optional[str]:
     """Shared agent-identity resolution for lineage grouping - the single
-    source of truth used by ``cockpit._version_lineage_key``,
+    source of truth used by
     ``results_history._lineage_key``, and this module's
     ``_agent_identity`` (``RunResult``-based), so the three can't drift
     apart again.
@@ -448,7 +448,7 @@ def build_regression_insight(
     ``metrics`` is every metric known to have regressed between the two
     runs (not just the worst one) - all of them are listed in the returned
     insight's ``regressed_metrics``, ordered worst-first
-    (``regression_severity``), so the explanation and the report/Cockpit
+    (``regression_severity``), so the explanation and the report
     surfaces consuming it don't silently drop all but one when several
     metrics move together.
 

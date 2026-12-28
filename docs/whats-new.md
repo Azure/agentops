@@ -11,7 +11,7 @@ Explore major updates by month, or read the [full GitHub release notes](https://
 
 | Release | Highlights |
 | --- | --- |
-| [v0.16.0](https://github.com/Azure/agentops/releases/tag/v0.16.0) | Review recorded evaluation-checkout commits and tracked configuration changes alongside regressions in [reports and Doctor](how-it-works.md#regression-commit-attribution), and browse evaluated-version history in [Cockpit](operate.md#cockpit). These comparisons do not prove a regression's cause or verify the deployed source. |
+| [v0.16.0](https://github.com/Azure/agentops/releases/tag/v0.16.0) | Review recorded evaluation-checkout commits and tracked configuration changes alongside regressions in [reports and Doctor](how-it-works.md#regression-commit-attribution), and browse evaluated-version history in Cockpit. These comparisons do not prove a regression's cause or verify the deployed source. |
 
 ## September 2026
 

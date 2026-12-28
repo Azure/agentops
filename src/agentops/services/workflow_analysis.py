@@ -1298,7 +1298,7 @@ def _copilot_prompt(classification: str, mode: str, network_isolated: bool) -> s
     )
     return (
         "/agentops-workflow Use the AgentOps workflow analysis above to adapt this "
-        f"{classification} pipeline. Keep AgentOps as eval/Doctor/Cockpit gate, use deploy mode {mode}, "
+        f"{classification} pipeline. Keep AgentOps as eval/Doctor gate, use deploy mode {mode}, "
         "and preserve existing azd/Bicep/project deploy hooks instead of inventing a parallel deployment path."
         + network_note
     )

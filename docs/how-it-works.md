@@ -4,7 +4,7 @@ This document is the single source of truth for understanding the AgentOps archi
 
 ## What Is AgentOps?
 
-AgentOps is a **standalone Python CLI, local Cockpit, and skill set** that helps
+AgentOps is a **standalone Python CLI and skill set** that helps
 teams answer the Foundry release question: **can we ship this agent, and where
 is the proof?** It:
 
@@ -19,7 +19,7 @@ red-teaming, datasets, and Microsoft-hosted evaluation drilldown. AgentOps
 references the candidate those tools produced and adds the repo-controlled
 release proof:
 config, gates, artifacts, PR reports, Doctor diagnostics, release evidence,
-trace-to-regression promotion, and Cockpit links back to Foundry/Azure Monitor.
+and trace-to-regression promotion.
 
 ### Key Principles
 
@@ -73,7 +73,7 @@ src/
     │   ├── preflight.py       # Pre-flight checks (workspace, auth, Foundry, App Insights)
     │   └── trace_promotion.py # Trace export → dataset candidates
     │
-    ├── agent/                 # Doctor and local Cockpit
+    ├── agent/                 # Doctor
     ├── mcp/                   # `agentops mcp serve` Model Context Protocol server
     │
     ├── utils/                 # Shared helpers (yaml load, logging, colors)
@@ -126,7 +126,6 @@ flowchart TD
     K --> L
     L --> M["agentops doctor"]
     M --> N["doctor --evidence-pack"]
-    N --> O["agentops cockpit"]
 ```
 
 For AI Landing Zone projects, `workflow analyze` surfaces the official
@@ -282,19 +281,12 @@ flowchart LR
 | `agentops assert run` | Invoke the ASSERT (`assert-ai`) CLI and normalize its results |
 | `agentops redteam run` | Invoke the Foundry / PyRIT AI Red Teaming agent and normalize its results |
 | `agentops prompt pull` | Pull Foundry prompt-agent instructions into a prompt file |
-| `agentops telemetry validate <name>` | Validate a named telemetry import without querying Azure |
-| `agentops telemetry preview <name>` | Query Azure Monitor and print a small dataset preview |
-| `agentops telemetry import <name>` | Import telemetry into the configured JSONL output path |
-| `agentops telemetry dashboard deploy` | Deploy the Foundry operations workbook to Azure Monitor |
-| `agentops telemetry dashboard open` | Open the Foundry operations workbook in the Azure portal |
-| `agentops telemetry dashboard export` | Export the packaged workbook JSON to a local path |
 | `agentops doctor [--evidence-pack]` | Run the AgentOps Doctor and optionally write release evidence |
 | `agentops doctor explain` | Long-form Doctor manual |
-| `agentops cockpit` | Local read-only Cockpit UI (FastAPI) that links out to Foundry |
 | `agentops workflow analyze` | Inspect a repo and recommend CI/CD stages/deploy mode before generation |
 | `agentops workflow generate` | Generate CI/CD workflows for GitHub Actions or Azure DevOps |
 | `agentops skills install` | (Re)install coding-agent skills (Copilot or Claude) |
-| `agentops mcp serve` | Run AgentOps as an MCP server for code agents |
+| `agentops mcp serve` | Run AgentOps as an MCP server for code agents (experimental) |
 
 Every command supports `--help` for a terse description; long-form,
 paged documentation is accessible through `agentops explain` (or the
@@ -375,7 +367,7 @@ That's a complete config. AgentOps:
 | Field | Required | Description |
 |---|---|---|
 | `version` | yes | Schema version. Must be `1`. |
-| `agent` | no | Target identifier. See "Target kinds" below. Omit it to run in project-observability-only mode (Doctor and Cockpit against the Foundry project with no evaluation target). Required for `eval run`, `prompt pull`, and the azd eval paths. |
+| `agent` | no | Target identifier. See "Target kinds" below. Omit it to run in project-observability-only mode (Doctor against the Foundry project with no evaluation target). Required for `eval run`, `prompt pull`, and the azd eval paths. |
 | `dataset` | yes | Relative/absolute JSONL path, or canonical Blob/ADLS Gen2 HTTPS object URL, with one evaluation row per line. |
 | `thresholds` | no | Metric gates such as `">=3"` or `"<=10"`. |
 | `protocol` | no | URL protocol: `responses`, `invocations`, or `http-json`. |
@@ -622,7 +614,7 @@ Implementation lives in [src/agentops/pipeline/publisher.py](https://github.com/
 
 ## Pre-flight checks
 
-`agentops doctor` and `agentops cockpit` run a short pre-flight before doing
+`agentops doctor` runs a short pre-flight before doing
 real work. It lives in
 [src/agentops/services/preflight.py](https://github.com/Azure/agentops/blob/main/src/agentops/services/preflight.py)
 and reports **all** rows at once instead of stopping at the first problem:
@@ -640,7 +632,7 @@ Each check is a single best-effort attempt with no retries, and a failing
 check never raises into the CLI. The default policy is advisory: warnings
 print and the command continues. For CI gating, pass `--strict-preflight`
 to `agentops doctor` so any failure exits non-zero. Pass `--no-preflight`
-to `doctor` or `cockpit` to skip the checks entirely.
+to `doctor` to skip the checks entirely.
 
 ## Invocation strategies (target kind → wire call)
 
@@ -766,12 +758,6 @@ Foundry cloud evaluation runs because local history is too short (see
 happens, the regression finding's recommendation says so explicitly (e.g.
 `attribution unavailable: run has no commit (fetched from cloud)`) instead
 of silently omitting the insight.
-
-Cockpit's dashboard also gains an "Evaluation Version History" section
-listing every locally recorded run, newest first, with its commit, which
-metrics (if any) regressed relative to the previous run in its lineage by
-name, and what changed - shown regardless of whether that run regressed, so
-you can browse the causal trail over time.
 
 ## Testing
 

@@ -25,17 +25,29 @@ AgentOps Accelerator helps Microsoft Foundry agent teams evaluate quality, prepa
 
 ## Get started
 
+Install with [uv](https://docs.astral.sh/uv/). It downloads packages in
+parallel and is usually several times faster than pip for this package.
+
 ```powershell
-python -m pip install "agentops-accelerator[cockpit]"
+python -m pip install uv
+uv tool install agentops-accelerator
 agentops init
 ```
 
-Use the `[cockpit]` option when you want the local Cockpit.
+`uv tool install` puts the `agentops` command on your PATH in its own
+environment. To install into the active virtual environment instead, run
+`uv pip install agentops-accelerator`.
+
+pip also works:
+
+```powershell
+python -m pip install agentops-accelerator
+```
 
 To install a specific release directly from GitHub:
 
 ```powershell
-python -m pip install "agentops-accelerator[cockpit] @ git+https://github.com/Azure/agentops.git@vX.Y.Z"
+uv tool install "agentops-accelerator @ git+https://github.com/Azure/agentops.git@vX.Y.Z"
 ```
 
 Replace `vX.Y.Z` with the desired release tag.
@@ -119,7 +131,7 @@ The report grows a `Comparison vs Baseline` section with per-metric deltas.
 
 ## Commands
 
-Install optional extras as needed: `[cockpit]` for Doctor/Cockpit and `[mcp]` for MCP.
+Install the optional `[mcp]` extra when you want the MCP server.
 
 - `agentops --version` - show installed version.
 - `agentops init` - bootstrap config and seed data.
@@ -127,34 +139,15 @@ Install optional extras as needed: `[cockpit]` for Doctor/Cockpit and `[mcp]` fo
 - `agentops eval init` - bootstrap an azd `eval.yaml` recipe and wire `execution: azd`.
 - `agentops eval run [--baseline PATH]` - run an evaluation.
 - `agentops eval promote-traces --source FILE [--apply]` - promote local trace export files.
-- `agentops telemetry validate NAME` - validate an Azure Monitor or Application Insights import.
-- `agentops telemetry preview NAME --rows N` - preview telemetry import rows.
-- `agentops telemetry import NAME --apply` - write the imported telemetry dataset.
 - `agentops report generate` - regenerate `report.md`.
 - `agentops workflow analyze` - recommend CI/CD shape.
 - `agentops workflow generate` - generate CI/CD workflows.
 - `agentops skills install` - install Copilot or Claude skills.
-- `agentops mcp serve` - start the MCP server.
+- `agentops mcp serve` - start the MCP server (experimental).
 - `agentops doctor [--evidence-pack]` - run readiness checks.
-- `agentops cockpit` - open the local Cockpit.
 
-## AgentOps Cockpit
-
-`agentops cockpit` opens a localhost command center for the current workspace.
-It combines eval history, Doctor findings, workflow status, and links to the
-matching Foundry and Azure Monitor views.
-
-Cockpit sections, in display order:
-
-- **Foundry connection** - project, tenant, agent, App Insights.
-- **Foundry launchpad** - links for the agent, project, and telemetry.
-- **Observability readiness** - tracing, evals, red team, alerts.
-- **AgentOps Doctor** - latest Doctor findings.
-- **Eval gate summary** - local and CI gate history.
-- **Quality gate summary** - score trends and regressions.
-- **Production signal** - App Insights health snapshot.
-- **CI/CD Pipelines** - GitHub Actions status.
-- **Next actions** - contextual recommendations.
+For runtime views such as monitoring, evaluations, and traces, open the Foundry
+portal or Azure Monitor directly.
 
 ## Documentation
 
