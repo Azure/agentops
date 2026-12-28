@@ -5,6 +5,18 @@ This format follows [Keep a Changelog](https://keepachangelog.com/) and adheres 
 
 ## [Unreleased]
 
+### Fixed
+- **Evaluator model is resolved from deployment metadata (#565).** Local
+  AI-assisted evaluators no longer guess the evaluator model from the
+  deployment alias alone. `AZURE_OPENAI_MODEL_NAME` (or `AZURE_AI_MODEL_NAME`)
+  still wins. Otherwise AgentOps reads the deployment's model from the Foundry
+  project with a read-only lookup, so an alias such as `agentops-eval` that
+  hosts `gpt-5-mini` gets reasoning-model parameters. When the lookup is not
+  possible, AgentOps falls back to the deployment name and prints one warning
+  that asks you to set `AZURE_OPENAI_MODEL_NAME`. A `max_tokens` versus
+  `max_completion_tokens` rejection now stops the run as an evaluator
+  configuration error (exit code `1`) instead of showing up as low scores.
+
 ## [0.16.3] - 2026-12-27
 
 ### Changed

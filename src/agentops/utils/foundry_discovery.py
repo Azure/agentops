@@ -732,3 +732,72 @@ def discover_model_deployments(
 ) -> Tuple[List[DiscoveredTarget], Optional[str]]:
     """Discover Foundry model deployments addressable as ``model:<name>``."""
     return _discover(project_endpoint, "model", _collect_model_deployments)
+
+
+def _summarize_deployment_lookup_exception(exc: Exception, deployment: str) -> str:
+    text = str(exc)
+    lower = text.lower()
+    status = getattr(exc, "status_code", None)
+    if status is None:
+        status = getattr(getattr(exc, "response", None), "status_code", None)
+    name = type(exc).__name__
+    if name == "ResourceNotFoundError" or status == 404:
+        return f"deployment {deployment!r} was not found in the Foundry project"
+    permission_markers = (
+        "forbidden",
+        "authorizationfailed",
+        "does not have authorization",
+        "permissiondenied",
+    )
+    if status == 403 or any(marker in lower for marker in permission_markers):
+        return (
+            "the signed-in identity cannot read deployments in the Foundry "
+            "project. Grant read access to the project, for example the "
+            "Azure AI User role"
+        )
+    if (
+        name in {"ClientAuthenticationError", "CredentialUnavailableError"}
+        or "defaultazurecredential failed to retrieve a token" in lower
+    ):
+        return (
+            "authentication to the Foundry project failed. Run `az login` "
+            "or configure a workload identity"
+        )
+    snippet = text.splitlines()[0].strip() if text else name
+    if len(snippet) > 220:
+        snippet = snippet[:217] + "..."
+    return f"deployment lookup failed ({name}: {snippet})"
+
+
+def lookup_deployment_model_name(
+    project_endpoint: Optional[str],
+    deployment: Optional[str],
+) -> Tuple[Optional[str], Optional[str]]:
+    """Return ``(model_name, None)`` or ``(None, reason)`` for one deployment.
+
+    Read-only lookup through the Foundry project data plane
+    (``AIProjectClient.deployments.get``). It never raises. The reason is a
+    short plain-English explanation suitable for a user-facing warning.
+    """
+    if not deployment:
+        return None, "no evaluator deployment is configured"
+    if not project_endpoint:
+        return None, "no Foundry project endpoint is configured"
+    client, reason = _build_project_client(project_endpoint)
+    if client is None:
+        return None, reason
+    deployments = getattr(client, "deployments", None)
+    getter = getattr(deployments, "get", None) if deployments is not None else None
+    if not callable(getter):
+        return None, (
+            "this azure-ai-projects build cannot read deployments "
+            "(no deployments.get accessor)"
+        )
+    try:
+        record = getter(deployment)
+    except Exception as exc:  # noqa: BLE001
+        return None, _summarize_deployment_lookup_exception(exc, deployment)
+    model = _attr(record, "model_name", "model")
+    if not isinstance(model, str) or not model.strip():
+        return None, f"deployment {deployment!r} metadata did not include a model name"
+    return model.strip(), None
