@@ -33,9 +33,7 @@ class FoundryControlSourceConfig(BaseModel):
 class AzureResourcesSourceConfig(BaseModel):
     """Read-only management-plane source for Azure resource posture audits.
 
-    Requires ``Reader`` (or stronger) RBAC on the resource group, and the
-    ``[cockpit]`` extra (which pulls in ``azure-mgmt-cognitiveservices`` and
-    ``azure-mgmt-monitor``).
+    Requires ``Reader`` (or stronger) RBAC on the resource group.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -133,40 +131,6 @@ class OpexCheckConfig(BaseModel):
     flaky_cv_threshold: float = Field(0.30, gt=0.0, le=1.0)
 
 
-class LLMAssistCheckConfig(BaseModel):
-    """LLM-judged advisory checks.
-
-    Enabled by default - the Doctor auto-discovers a judge model from
-    the Foundry project on first use and reuses it on subsequent runs.
-    Set ``enabled: false`` to skip the suite entirely (e.g. in
-    ephemeral CI sandboxes that have no Foundry access).
-
-    The judge model is invoked via the Foundry project's OpenAI client.
-    No new credential flow.
-    """
-
-    model_config = ConfigDict(extra="forbid")
-    enabled: bool = True
-    deployment_name: Optional[str] = None
-    deployment_name_env: str = "AZURE_AI_MODEL_DEPLOYMENT_NAME"
-    project_endpoint_env: str = "AZURE_AI_FOUNDRY_PROJECT_ENDPOINT"
-    project_endpoint: Optional[str] = None
-    rules: List[str] = Field(default_factory=list)
-    max_dataset_rows: int = Field(50, ge=1, le=500)
-    min_confidence: float = Field(0.6, ge=0.0, le=1.0)
-    cache_ttl_days: int = Field(30, ge=0)
-
-
-class LLMSpecConformanceConfig(BaseModel):
-    """LLM gap-analysis sub-config for spec-conformance."""
-
-    model_config = ConfigDict(extra="forbid")
-    enabled: bool = False
-    severity_floor: float = Field(0.6, ge=0.0, le=1.0)
-    max_input_chars: int = Field(30_000, ge=1_000, le=200_000)
-    max_workspace_paths: int = Field(200, ge=10, le=2_000)
-
-
 class SpecConformanceCheckConfig(BaseModel):
     """Spec-conformance sub-check under Operational Excellence.
 
@@ -183,9 +147,6 @@ class SpecConformanceCheckConfig(BaseModel):
     )
     stale_after_days: int = Field(30, ge=1)
     skip: List[str] = Field(default_factory=list)
-    llm_assist: LLMSpecConformanceConfig = Field(
-        default_factory=LLMSpecConformanceConfig
-    )
 
 
 class OperationalExcellenceCheckConfig(BaseModel):
@@ -208,7 +169,6 @@ class ChecksConfig(BaseModel):
     operational_excellence: OperationalExcellenceCheckConfig = Field(
         default_factory=OperationalExcellenceCheckConfig
     )
-    llm_assist: LLMAssistCheckConfig = Field(default_factory=LLMAssistCheckConfig)
 
 
 class AgentConfig(BaseModel):
@@ -222,24 +182,11 @@ class AgentConfig(BaseModel):
 
 
 def load_agent_config(path: Optional[Path]) -> AgentConfig:
-    """Load an :class:`AgentConfig` from a YAML file (or return defaults).
-
-    Legacy ``genaiops.*`` rule ids in ``checks.llm_assist.rules`` are
-    rewritten to their canonical ``opex.*`` equivalents with a one-shot
-    deprecation warning. See ``_legacy_ids.py`` for details.
-    """
+    """Load an :class:`AgentConfig` from a YAML file (or return defaults)."""
     if path is None or not path.exists():
         return AgentConfig()
 
     from agentops.utils.yaml import load_yaml
 
-    from agentops.agent._legacy_ids import canonicalize_id_list
-
     raw = load_yaml(path)
-    if isinstance(raw, dict):
-        checks = raw.get("checks")
-        if isinstance(checks, dict):
-            llm = checks.get("llm_assist")
-            if isinstance(llm, dict) and isinstance(llm.get("rules"), list):
-                llm["rules"] = canonicalize_id_list(llm["rules"])
     return AgentConfig.model_validate(raw)

@@ -46,7 +46,7 @@ from typing import Callable, Collection, List, Optional
 PROJECT_ENDPOINT_TITLE = "Foundry project endpoint"
 PROJECT_ENDPOINT_HELP = (
     "The HTTPS URL of your Microsoft Foundry project. Used by `agentops eval "
-    "run`, `agentops doctor`, and the cockpit to discover the workspace.\n"
+    "run` and `agentops doctor` to discover the workspace.\n"
     "Example: https://acct.services.ai.azure.com/api/projects/proj-default"
 )
 
@@ -60,7 +60,7 @@ AZ_CLI_DISCOVERY_TIMEOUT_SECONDS = 5
 AGENT_TITLE = "Evaluation target (optional)"
 AGENT_HELP = (
     "What you want to evaluate. This is OPTIONAL — choose 'Configure later'\n"
-    "to run project observability only (Doctor and Cockpit) with no\n"
+    "to run project observability only (Doctor) with no\n"
     "target committed. Pick a target kind:\n"
     "  1) Foundry prompt agent   — <name>:<version> (e.g. quickstart-agent:2)\n"
     "  2) Foundry hosted agent    — https://<res>.services.ai.azure.com/"
@@ -83,7 +83,7 @@ AGENT_CHOICE_LATER = "5"
 
 AGENT_LATER_CONFIRMATION = (
     "Project observability only — no evaluation target will be written to "
-    "agentops.yaml. Doctor and Cockpit work without one; run "
+    "agentops.yaml. Doctor works without one; run "
     "`agentops init` again (or set `agent:` in agentops.yaml) when you are "
     "ready to evaluate."
 )
@@ -1403,13 +1403,13 @@ _MANAGED_VARS: tuple[tuple[str, bool, bool, str], ...] = (
         ENV_KEY_PROJECT_ENDPOINT,
         False,
         True,
-        "Foundry project endpoint used by Doctor, Cockpit, and eval run.",
+        "Foundry project endpoint used by Doctor and eval run.",
     ),
     (
         ENV_KEY_APPINSIGHTS,
         True,
         False,
-        "Application Insights connection string for tracing and Cockpit telemetry.",
+        "Application Insights connection string for tracing and Doctor telemetry.",
     ),
     (
         "AGENTOPS_FOUNDRY_MODE",

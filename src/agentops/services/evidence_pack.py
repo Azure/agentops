@@ -924,7 +924,7 @@ def _redteam_agent_configured(config: dict[str, Any]) -> bool:
     """True when a real evaluation target is configured (not observability-only).
 
     A blank ``agent`` value or the legacy ``my-agent:1`` placeholder both count
-    as "no target", matching the Cockpit's observability-only handling.
+    as "no target", matching Doctor's observability-only handling.
     """
     value = config.get("agent") if isinstance(config, dict) else None
     if not isinstance(value, str):

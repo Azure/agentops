@@ -1,34 +1,27 @@
 # Foundry operations workbook
 
-The Foundry operations workbook is an Azure Monitor workbook that AgentOps
-deploys into your Log Analytics workspace. It turns the raw Azure OpenAI
-diagnostic logs behind a Foundry project into operational charts for traffic,
-latency, token consumption, and throttling. You deploy it once with a single
-command and then open it in the Azure portal alongside the rest of your
-monitoring.
-
-!!! note "What you need installed"
-    These commands ship in every published `agentops-accelerator` release, so
-    there is nothing extra to install for the CLI itself. `deploy` is the one
-    that shells out to the Azure CLI, so `az` must be on `PATH` and logged in
-    (`az login`). Without it, `deploy` stops with *The Azure CLI ('az') was not
-    found on PATH*. Use `deploy --dry-run` to emit the ARM template instead.
-    `open` and `export` do not need the Azure CLI.
+The Foundry operations workbook is an Azure Monitor workbook built on your Log
+Analytics workspace. It turns the raw Azure OpenAI diagnostic logs behind a
+Foundry project into operational charts for traffic, latency, token consumption,
+and throttling. You create it once in the Azure portal from the queries in the
+[KQL library](foundry-ops-workbook-kql.md) and then open it alongside the rest of
+your monitoring.
 
 ## When to use it
 
-The workbook, the Cockpit, and Foundry each answer a different question, so pick
+The workbook, the Doctor, and Foundry each answer a different question, so pick
 the surface that matches what you need.
 
 | Surface | Best for | Scope |
 |---|---|---|
 | Foundry operations workbook | Usage, cost, token, and throttling trends over days and weeks. | Azure OpenAI platform metrics across every caller of the resource. |
-| [Cockpit](operate.md#cockpit) | Reviewing Doctor findings and jumping to the traces behind them. | The AgentOps workspace and its release readiness signals. |
+| [Doctor](operate.md#doctor-as-the-readiness-scorer) | Reviewing readiness findings and the evidence behind them. | The AgentOps workspace and its release readiness signals. |
 | Foundry portal | Reading a single conversation, trace, or evaluation run. | One agent run at a time inside the Foundry project. |
 
 Reach for the workbook when someone asks how much the agent is being used, where
 latency is coming from, or whether you are close to a throughput limit. Reach for
-the Cockpit or Foundry when you need to inspect a specific finding or trace.
+the Doctor report or the Foundry portal when you need to inspect a specific
+finding or trace.
 
 ## Prerequisites
 
@@ -52,35 +45,22 @@ You also need the right Azure role for what you are doing:
 | Action | Minimum role | Scope |
 |---|---|---|
 | View the workbook and its charts | Log Analytics Reader | The Log Analytics workspace. |
-| Deploy or update the workbook | Workbook Contributor | The resource group or subscription that holds the workbook. |
+| Create or update the workbook | Workbook Contributor | The resource group or subscription that holds the workbook. |
 
-## Deploy, open, and export
+## Create the workbook
 
-Deploy the workbook with one command from a configured workspace. AgentOps reads
-the Foundry project endpoint, discovers the linked Log Analytics workspace, and
-creates or updates the workbook in place.
+Create the workbook in the Azure portal from the Log Analytics workspace that
+receives the diagnostic logs.
 
-```bash
-agentops telemetry dashboard deploy
-```
+1. Open the Log Analytics workspace and select **Workbooks**, then **New**.
+2. Add one query step per chart and paste the matching query from the
+   [KQL library](foundry-ops-workbook-kql.md).
+3. Group the charts into the four sections described below and save the
+   workbook to the resource group that holds your monitoring resources.
 
-Open the deployed workbook directly in the Azure portal without hunting for it in
-the resource list.
-
-```bash
-agentops telemetry dashboard open
-```
-
-If you cannot deploy because you lack Workbook Contributor, export the workbook
-definition instead and hand it to someone who can import it.
-
-```bash
-agentops telemetry dashboard export
-```
-
-The export writes the workbook JSON to your workspace so a portal admin can
-create the workbook manually, or so you can commit it and deploy it through your
-own infrastructure pipeline.
+To share the workbook or deploy it through your own infrastructure pipeline,
+open the **Advanced Editor** and copy the gallery template JSON into source
+control.
 
 ## A tour of the four sections
 

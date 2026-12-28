@@ -241,12 +241,16 @@ def test_foundry_dataset_name_is_derived_from_remote_object_name(
 
 def test_publish_rejects_non_foundry_targets(dataset_file: Path):
     result = _make_result(kind="http_json")
-    with pytest.raises(ValueError, match="only supports Foundry agents"):
+    with pytest.raises(
+        ValueError, match="execution: cloud supports Foundry targets only"
+    ) as excinfo:
         cloud_runner.run_on_foundry_cloud(
             result,
             dataset_path=dataset_file,
             project_endpoint="https://x.example/api/projects/p",
         )
+    assert "model:<deployment>" in str(excinfo.value)
+    assert "execution: local" in str(excinfo.value)
 
 
 def test_publish_accepts_hosted_agent_with_resolved_reference(dataset_file: Path):
@@ -270,7 +274,7 @@ def test_publish_accepts_hosted_agent_with_resolved_reference(dataset_file: Path
             dataset_path=dataset_file,
             project_endpoint="https://x.example/api/projects/p",
         )
-    assert "only supports Foundry agents" not in str(excinfo.value)
+    assert "supports Foundry targets only" not in str(excinfo.value)
 
 
 def test_publish_rejects_hosted_agent_without_version(dataset_file: Path):
@@ -775,3 +779,165 @@ def test_run_on_foundry_cloud_raises_when_run_fails(dataset_file: Path):
                         poll_interval_seconds=0.0,
                         max_poll_attempts=2,
                     )
+
+
+# ---------------------------------------------------------------------------
+# Model deployment targets (azure_ai_model)
+# ---------------------------------------------------------------------------
+
+
+def _make_model_result(deployment: str = "gpt-4o") -> RunResult:
+    result = _make_result()
+    result.target = TargetInfo(
+        kind="model_direct", raw=f"model:{deployment}", deployment=deployment,
+    )
+    return result
+
+
+def _run_with_fakes(
+    result: RunResult,
+    dataset_path: Path,
+    *,
+    statuses=("completed",),
+    judge: str = "gpt-4o-mini",
+    openai_client=None,
+):
+    fake_openai = openai_client or _FakeOpenAIClient(statuses=list(statuses))
+    fake_project = _FakeProjectClient(fake_openai)
+    fake_projects_module = mock.MagicMock()
+    fake_projects_module.AIProjectClient = mock.MagicMock(return_value=fake_project)
+    progress_messages: list = []
+    with mock.patch.dict(
+        "sys.modules",
+        {
+            "azure.ai.projects": fake_projects_module,
+            "azure.identity": mock.MagicMock(),
+        },
+    ):
+        with mock.patch.dict("os.environ", {"AZURE_OPENAI_DEPLOYMENT": judge}):
+            with mock.patch("agentops.pipeline.cloud_runner.time.sleep"):
+                published = cloud_runner.run_on_foundry_cloud(
+                    result,
+                    dataset_path=dataset_path,
+                    project_endpoint="https://x.example/api/projects/p",
+                    poll_interval_seconds=0.0,
+                    max_poll_attempts=3,
+                    progress=progress_messages.append,
+                )
+    return published, fake_openai, progress_messages
+
+
+def test_model_target_builds_azure_ai_model_payload(dataset_file: Path):
+    published, fake_openai, progress = _run_with_fakes(
+        _make_model_result("gpt-4o"), dataset_file, judge="gpt-4o-mini",
+    )
+
+    data_source = fake_openai.evals.runs.created_with["data_source"]
+    assert data_source["type"] == "azure_ai_target_completions"
+    assert data_source["target"] == {"type": "azure_ai_model", "model": "gpt-4o"}
+    template = data_source["input_messages"]["template"]
+    assert template[0]["role"] == "user"
+    assert template[0]["content"]["text"] == "{{item.input}}"
+
+    # The judge stays independent from the model under test.
+    criteria = fake_openai.evals.created_with["testing_criteria"]
+    assert {c["evaluator_name"] for c in criteria} == {
+        "builtin.coherence", "builtin.fluency",
+    }
+    assert all(
+        c["initialization_parameters"]["deployment_name"] == "gpt-4o-mini"
+        for c in criteria
+    )
+    item_schema = fake_openai.evals.created_with["data_source_config"]["item_schema"]
+    assert {"input", "expected"} <= set(item_schema["properties"])
+
+    assert published.target == {
+        "kind": "model", "type": "azure_ai_model", "deployment": "gpt-4o",
+    }
+    assert published.judge_deployment == "gpt-4o-mini"
+    assert any("model deployment 'gpt-4o'" in m for m in progress)
+    assert any("judge deployment" in m and "gpt-4o-mini" in m for m in progress)
+    assert not any("grades its own answers" in m for m in progress)
+
+
+def test_agent_target_payload_is_unchanged(dataset_file: Path):
+    published, fake_openai, _ = _run_with_fakes(_make_result(), dataset_file)
+
+    data_source = fake_openai.evals.runs.created_with["data_source"]
+    assert data_source["target"] == {
+        "type": "azure_ai_agent", "name": "support-bot", "version": "1",
+    }
+    assert published.target["kind"] == "agent"
+    assert published.judge_deployment == "gpt-4o-mini"
+
+
+def test_model_target_notes_when_judge_equals_target(dataset_file: Path):
+    _, _, progress = _run_with_fakes(
+        _make_model_result("gpt-4o"), dataset_file, judge="gpt-4o",
+    )
+    assert any("grades its own answers" in m for m in progress)
+
+
+def test_model_target_requires_deployment_name(dataset_file: Path):
+    with pytest.raises(ValueError, match="needs a deployment name"):
+        cloud_runner.run_on_foundry_cloud(
+            _make_model_result(""),
+            dataset_path=dataset_file,
+            project_endpoint="https://x.example/api/projects/p",
+        )
+
+
+def test_model_target_requires_input_field(tmp_path: Path):
+    dataset = tmp_path / "no_input.jsonl"
+    dataset.write_text(
+        json.dumps({"input": "hi"}) + "\n" + json.dumps({"question": "bye"}) + "\n",
+        encoding="utf-8",
+    )
+    with mock.patch.dict("sys.modules", {"azure.ai.projects": None}):
+        with pytest.raises(ValueError, match="dataset row 2 has no 'input' text"):
+            cloud_runner.run_on_foundry_cloud(
+                _make_model_result(),
+                dataset_path=dataset,
+                project_endpoint="https://x.example/api/projects/p",
+            )
+
+
+@pytest.mark.parametrize("status", ["failed", "canceled"])
+def test_model_target_terminal_failure_includes_report_url(
+    dataset_file: Path, status: str,
+):
+    with pytest.raises(RuntimeError) as excinfo:
+        _run_with_fakes(_make_model_result(), dataset_file, statuses=[status])
+    message = str(excinfo.value)
+    assert f"status '{status}'" in message
+    assert "model deployment gpt-4o" in message
+    assert "https://ai.azure.com/foundry/runs/run-xyz" in message
+
+
+def test_model_target_failure_without_report_url_shows_ids(dataset_file: Path):
+    with mock.patch.object(cloud_runner, "_extract_report_url", return_value=None):
+        with pytest.raises(RuntimeError) as excinfo:
+            _run_with_fakes(_make_model_result(), dataset_file, statuses=["canceled"])
+    message = str(excinfo.value)
+    assert "status 'canceled'" in message
+    assert "eval_id=eval-123" in message
+    assert "run_id=run-xyz" in message
+
+
+def test_model_target_completed_without_report_url_keeps_ids(dataset_file: Path):
+    with mock.patch.object(cloud_runner, "_extract_report_url", return_value=None):
+        published, _, _ = _run_with_fakes(_make_model_result(), dataset_file)
+    assert published.report_url is None
+    assert published.eval_id == "eval-123"
+    assert published.run_id == "run-xyz"
+
+
+def test_model_target_friendly_error_when_deployment_missing(dataset_file: Path):
+    fake_openai = _FakeOpenAIClient(statuses=["completed"])
+
+    def _fail(**_kwargs):
+        raise Exception("DeploymentNotFound: the deployment does not exist")
+
+    fake_openai.evals.runs.create = _fail
+    with pytest.raises(RuntimeError, match="Model deployment 'gpt-4o' was not found"):
+        _run_with_fakes(_make_model_result(), dataset_file, openai_client=fake_openai)

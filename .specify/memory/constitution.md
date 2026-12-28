@@ -1,13 +1,15 @@
 <!--
 Sync Impact Report
-- Version change: 1.1.0 -> 2.0.0
+- Version change: 2.0.0 -> 2.1.0
+- Rationale: the local Cockpit and Doctor LLM assist were removed in 1.0.0.
+  Doctor is now fully deterministic and source-based.
 - Modified principles:
-  - IV. Keep Release Evidence Trustworthy -> IV. Keep Release Evidence Trustworthy
+  - II. Enforce Architectural Boundaries (only Doctor behavior belongs in `agent/`)
+  - IV. Keep Release Evidence Trustworthy (the read-only rule now names Doctor only)
 - Modified sections:
   - Product and Technical Constraints
-  - Development Workflow and Quality Gates
 - Added sections: none
-- Removed constraints: cloud deployment of the Cockpit
+- Removed constraints: the Cockpit read-only projection constraint
 - Follow-up TODOs: none
 -->
 # AgentOps Constitution
@@ -30,7 +32,7 @@ the corresponding `explain` content.
 behavior to `pipeline/` or `services/`. `src/agentops/core/` MUST remain pure:
 no Azure SDK imports, network calls, or filesystem writes. Evaluation execution
 belongs in `pipeline/`; workspace and orchestration services belong in
-`services/`; Doctor and Cockpit behavior belongs in `agent/`. Paths MUST use
+`services/`; Doctor behavior belongs in `agent/`. Paths MUST use
 `pathlib.Path`. New hidden global state and import-time side effects are
 prohibited, except for the established CLI dotenv-loading behavior.
 
@@ -47,8 +49,8 @@ actionable messages rather than broad catches or success-shaped fallbacks.
 Foundry owns hosted agent runtime, cloud evaluations, traces, monitoring,
 red-teaming, datasets, and operations. AgentOps owns repository-controlled
 readiness configuration, gates, normalized artifacts, diagnostics, and release
-evidence. Doctor and the running Cockpit experience MUST remain read-only and
-MUST NOT mutate or delete monitored cloud resources.
+evidence. Doctor MUST remain read-only and MUST NOT mutate or delete
+monitored cloud resources.
 
 `doctor --evidence-pack` MUST project existing signals without introducing
 another exit-code contract. Trace promotion MUST remain review-first;
@@ -75,8 +77,6 @@ before review.
   reproducible and suitable for CI and human review.
 - Foundry remains the system of record for hosted runtime and cloud operations;
   AgentOps MUST not duplicate those responsibilities.
-- The Cockpit MUST remain a local, read-only projection over workspace evidence
-  and links to authorized Foundry and Azure Monitor data.
 - Changes MUST reuse existing helpers and established repository patterns before
   introducing new abstractions.
 
@@ -111,4 +111,4 @@ plan and pull-request review MUST verify compliance. Any necessary violation
 MUST be explicit, narrowly scoped, justified in the plan, and approved by a
 maintainer before implementation.
 
-**Version**: 2.0.0 | **Ratified**: 2026-08-12 | **Last Amended**: 2026-09-01
+**Version**: 2.1.0 | **Ratified**: 2026-08-12 | **Last Amended**: 2026-12-28

@@ -162,6 +162,15 @@ def _render_cloud_evaluation(cloud: dict) -> List[str]:
         lines.append(f"- **Run ID:** `{cloud['run_id']}`")
     if cloud.get("report_url"):
         lines.append(f"- **Foundry URL:** {cloud['report_url']}")
+    target = cloud.get("target")
+    if isinstance(target, dict) and target.get("kind") == "model":
+        lines.append(
+            f"- **Target (model under test):** `{target.get('deployment')}`"
+        )
+        judge = cloud.get("judge_deployment")
+        lines.append(
+            f"- **Judge deployment:** `{judge}`" if judge else "- **Judge deployment:** none"
+        )
     dataset = cloud.get("dataset")
     if isinstance(dataset, dict):
         lines.extend(_render_cloud_dataset(dataset))

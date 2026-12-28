@@ -212,7 +212,7 @@ install AgentOps, and install the Copilot skills:
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -U pip
-python -m pip install "agentops-accelerator[cockpit]"
+python -m pip install agentops-accelerator
 agentops --version
 agentops skills install
 ```
@@ -461,9 +461,10 @@ If you do not want to publish to Foundry, leave the `publish` field out.
     or CI runner, then uploads the finished metrics and row results to Classic
     Foundry Evaluations. It does not create a New Foundry server-side evaluation
     run. `execution: cloud` requires a target Foundry can resolve itself: a
-    prompt agent (`name:version`) or a hosted agent endpoint whose URL contains
-    `/agents/<name>/versions/<version>`. A generic HTTP endpoint like this one
-    has neither, so it stays on the local runner with `publish: true`. Hosted and
+    prompt agent (`name:version`), a hosted agent endpoint whose URL contains
+    `/agents/<name>/versions/<version>`, or a model deployment
+    (`model:<deployment>`). A generic HTTP endpoint like this one is none of
+    those, so it stays on the local runner with `publish: true`. Hosted and
     prompt agents can also use `execution: azd` when you have an
     `azd ai agent eval` recipe.
 
@@ -898,8 +899,12 @@ resources use Entra auth.
 !!! warning "AZURE_OPENAI_MODEL_NAME is easy to miss"
     If your judge deployment is named something generic like `chat`, AgentOps
     cannot tell it is a GPT-5 reasoning model from the deployment name alone.
-    Without `AZURE_OPENAI_MODEL_NAME`, a GPT-5 judge returns HTTP 400 because it
-    is sent the wrong token argument. Set it to the real model id.
+    AgentOps first tries a read-only lookup of the deployment in the Foundry
+    project, which needs read access to the project (for example Azure AI
+    User). When that lookup is not possible, a GPT-5 judge returns HTTP 400
+    because it is sent the wrong token argument, and `agentops eval run` stops
+    with an evaluator configuration error. Set `AZURE_OPENAI_MODEL_NAME` to the
+    real model id to skip the lookup.
 
 ### Wire OIDC (one time)
 
@@ -967,9 +972,8 @@ agentops doctor --evidence-pack
   [Ship](ship.md).
 - **Monitor.** Read traces, telemetry, and Doctor findings for the dev run in
   Foundry and Azure Monitor.
-- **Operate.** Review the evidence pack, decide ship or no-ship, and open Cockpit for
-  a single readiness view with `agentops cockpit --workspace .`. See
-  [Operate](operate.md).
+- **Operate.** Review the evidence pack and the Doctor report, then decide ship
+  or no-ship. See [Operate](operate.md).
 
 ## What you walk away knowing
 

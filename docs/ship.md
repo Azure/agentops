@@ -110,7 +110,7 @@ Foundry version number, is the supported way to know what each environment runs.
 
 This is the invariant the whole flow protects: the evaluated agent version is
 the deployed agent version. Foundry manages the candidate versions; AgentOps
-supplies the gate, the deployment record, and Cockpit visibility.
+supplies the gate and the deployment record.
 
 ## Why use a candidate
 

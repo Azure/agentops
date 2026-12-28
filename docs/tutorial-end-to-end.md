@@ -32,7 +32,7 @@ review.
 | 6 | Open PR | Generated PR workflow with `--doctor-gate critical` | Routes to the right runner, normalizes proof, and blocks the PR on critical Doctor findings. | PR gate signal |
 | 7 | Merge and deploy to **dev** | Generated dev deploy workflow + your platform | Records candidate version (prompt agents) or commit/image (hosted agents) and re-evaluates after deploy. | Dev environment ready for promotion |
 | 8 | Monitor production after promotion | Foundry Operate, Azure Monitor, Application Insights | Checks wiring and links to official dashboards. | Traces, metrics, health |
-| 9 | Review readiness | AgentOps Doctor, Cockpit, evidence pack | Answers "can we ship it, and where is the proof?" | `evidence.md` |
+| 9 | Review readiness | AgentOps Doctor, evidence pack | Answers "can we ship it, and where is the proof?" | `evidence.md` |
 | 10 | Learn from traces | Foundry/App Insights exports, AgentOps trace promotion | Turns reviewed traces into regression candidates. | Future eval rows |
 
 ## Multi-environment topology
@@ -119,10 +119,10 @@ prompts.
 
 | Check | Why it matters |
 |---|---|
-| Azure CLI is installed and `az login` succeeds with the tenant that owns the Foundry project. | AgentOps, Foundry SDK calls, Doctor, Cockpit, and CI setup all need the same Azure identity context. |
+| Azure CLI is installed and `az login` succeeds with the tenant that owns the Foundry project. | AgentOps, Foundry SDK calls, Doctor, and CI setup all need the same Azure identity context. |
 | You have the Foundry project endpoint and can create or publish one Travel Agent target. | The target is either `travel-agent:<version>` for prompt agents or an HTTP endpoint for hosted agents. |
 | You have a chat-capable Azure OpenAI deployment, for example `gpt-4o-mini`. | Local evals and CI variables need a judge model for evaluator calls. |
-| Application Insights is connected to the Foundry project or agent runtime, or you can create/attach it. For Foundry trace-to-dataset flows, you can also grant Reader on App Insights and its backing Log Analytics workspace to the Foundry project managed identity. | Foundry Traces, Operate metrics/Ask AI when available, trace sampling, Azure Monitor, Doctor, Cockpit, and evidence links need telemetry. |
+| Application Insights is connected to the Foundry project or agent runtime, or you can create/attach it. For Foundry trace-to-dataset flows, you can also grant Reader on App Insights and its backing Log Analytics workspace to the Foundry project managed identity. | Foundry Traces, Operate metrics/Ask AI when available, trace sampling, Azure Monitor, Doctor, and evidence links need telemetry. |
 | You can deploy or expose any hosted endpoint that CI will call. | `localhost` works for local eval; remote CI needs a reachable HTTPS URL. |
 | You can push to the tutorial GitHub repository and run GitHub Actions or Azure Pipelines. | PR and environment workflows only run after the repo is published. |
 | GitHub CLI is authenticated with `gh auth login` if you use GitHub PR commands while testing CI. | The regression and release-gate steps are smoother when repo, PR, and Actions access are already confirmed. |
@@ -138,7 +138,7 @@ cd agentops-end-to-end
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -U pip
-python -m pip install "agentops-accelerator[cockpit]" fastapi "uvicorn[standard]"
+python -m pip install agentops-accelerator
 az login
 ```
 
@@ -147,7 +147,7 @@ install the aligned reference branch so the CLI, generated workflows, and
 tutorial steps stay in sync:
 
 ```powershell
-python -m pip install "agentops-accelerator[cockpit] @ git+https://github.com/Azure/agentops.git@develop"
+python -m pip install "agentops-accelerator @ git+https://github.com/Azure/agentops.git@develop"
 ```
 
 You will provide the target values through the interactive `agentops init`
@@ -163,7 +163,7 @@ evaluation runner, skill guidance, and AgentOps readiness evidence.
 
 | Repository | Role in the combined story |
 |---|---|
-| `Azure/agentops` | Repo-side release readiness, Doctor, Cockpit, and evidence layer. |
+| `Azure/agentops` | Repo-side release readiness, Doctor, and evidence layer. |
 | `microsoft/ai-agent-evals` | Reference for Foundry-native eval Action/task behavior. AgentOps cloud eval is the default prompt-agent gate so threshold failures become normalized PR evidence. |
 | `microsoft/foundry-toolkit` | VS Code create/debug/deploy surface for the Operate/readiness handoff. |
 | `microsoft/azure-skills` | Microsoft Foundry skill guidance for monitoring, CI/CD, regression, and trace follow-through. |
@@ -409,7 +409,7 @@ target and dataset. Those defaults only come from the scaffolded starter file.
 
 The wizard saves `agent` and `dataset` to `agentops.yaml`. The `.agentops/.env`
 file is intentional: AgentOps keeps local Azure values out of source control
-while eval, Doctor, and Cockpit commands resolve the same workspace environment.
+while eval and Doctor commands resolve the same workspace environment.
 The Foundry project endpoint lives there instead of in `agentops.yaml`; if you
 force an App Insights connection string later, it is saved there too. Existing
 azd workspaces keep using `.azure/<env>/.env`.
@@ -712,13 +712,13 @@ Use this loop in the video:
 | Signal | Foundry or Azure Monitor action | AgentOps handoff |
 |---|---|---|
 | App Insights connection | In Foundry, open the project or agent **Traces** view and connect an App Insights resource. Verify it under project connected resources. | Doctor checks whether telemetry wiring is discoverable. |
-| Live trace | Run one playground prompt for a Prompt Agent, or call the hosted endpoint a few times. Open the agent **Traces** tab, wait 2-5 minutes if needed, and click the Trace ID. In the modal, inspect spans plus the **Input + Output** and **Metadata** tabs. | Evidence and Cockpit link reviewers back to the runtime view. |
+| Live trace | Run one playground prompt for a Prompt Agent, or call the hosted endpoint a few times. Open the agent **Traces** tab, wait 2-5 minutes if needed, and click the Trace ID. In the modal, inspect spans plus the **Input + Output** and **Metadata** tabs. | Evidence links reviewers back to the runtime view. |
 | Operate summary | Switch to **Operate** -> **Overview**, select the same subscription/project, wait for metrics to sync, and use **Ask AI** for dashboard-level questions such as `Help me identify any issues or anomalies in my agent metrics.` | The summary informs the release discussion; AgentOps does not rewrite it. |
 | Eval context | From a Foundry eval run, inspect row-level explanations, rubric scores, and, when available, the trace attached to the interaction. | The repo keeps the exact target, dataset, rubric gate, and evidence together. |
 | Trace learning | Export or curate traces that represent real issues, including conversation turns when present. | `agentops eval promote-traces` turns reviewed traces into regression candidates and preserves replay/evaluation lineage. |
 
-For the screen recording, make the Foundry side visible before opening AgentOps
-Cockpit:
+For the screen recording, make the Foundry side visible before opening the AgentOps
+Doctor report:
 
 | Panel | Show | Say |
 |---|---|---|
@@ -729,7 +729,7 @@ Cockpit:
 | Application Insights Logs | KQL for the same operation or trace. | "This is the raw Azure Monitor investigation path." |
 | Red Teaming / safety | Scan entry point or linked scan result. | "This is the managed safety review path." |
 
-Then open AgentOps Doctor/Cockpit to show the complement: repo-side gates,
+Then open the AgentOps Doctor report and evidence pack to show the complement: repo-side gates,
 workflow state, evidence, findings, and links back to those official Foundry and
 Azure Monitor surfaces.
 
@@ -926,8 +926,7 @@ Use the same Doctor output rules from step 9: a multi-minute run is normal,
 pre-flight warnings explain access or telemetry-discovery gaps, and `blocked`
 means the evidence needs review.
 
-Cockpit links back to Foundry Red Teaming so reviewers can drill into the
-managed scan results.
+Open Foundry Red Teaming to drill into the managed scan results.
 
 ## 11. Promote production traces into regression candidates
 
@@ -956,38 +955,6 @@ agentops eval promote-traces `
 This writes reviewable regression candidates under `.agentops/data/`. AgentOps
 does not claim they are human-approved truth. They are candidates until the team
 reviews and accepts them.
-
-## 12. Open Cockpit
-
-```powershell
-agentops cockpit --workspace .
-```
-
-Cockpit starts a read-only local web server and prints
-`http://127.0.0.1:8090`. Open that URL in your browser; press `Ctrl+C` in
-the terminal to stop it. It reflects the **active azd environment**
-(`sandbox`, from `defaultEnvironment` in `.azure/config.json`) — there is no
-URL switch. To inspect `dev`, stop Cockpit, point the active env at `dev`
-(set `defaultEnvironment: dev` in `.azure/config.json`, or export
-`AZURE_ENV_NAME=dev`), then rerun the command.
-
-Read the page top to bottom and confirm each card:
-
-| Section | What to confirm |
-|---|---|
-| **Foundry connection** | The Foundry project and tenant resolve, and the agent identity matches your `agentops.yaml` target. |
-| **Open in Foundry** | The deep-links open your project in the correct tenant. |
-| **Observability readiness** | Trace setup / sampling status from the latest Doctor analysis. |
-| **AgentOps Doctor** | The same finding rollup from the Doctor / evidence-pack step (criticals first, then warnings). |
-| **Local eval history** | Your `agentops eval run` baseline and regression reruns appear. |
-| **Quality metrics** | Evaluator score trends from your runs. |
-| **Production telemetry** | App Insights latency / error snapshot (or a clear "no live traffic" state in a fresh workspace). |
-| **CI/CD Pipelines** | The workflows you generated are listed. |
-| **Next actions** | The prioritized backlog Cockpit derives from the open findings. |
-
-Cockpit does not run checks or mutate anything — it renders the latest
-`results.json`, Doctor report, and evidence pack you already produced, and
-links out to Foundry / Azure Monitor for live runtime data.
 
 ## Completion checklist
 

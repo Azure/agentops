@@ -6,7 +6,7 @@ entry is a static, hand-curated record - the doctor itself does not
 use this module at analysis time, so a missing or stale entry only
 affects discoverability, not behavior. A drift test
 (``tests/unit/test_doctor_catalog.py``) keeps the catalog in step with
-the rule registries (`RULE_REGISTRY`, LLM-assist `_ALL_RULES`, and the
+the rule registries (`RULE_REGISTRY` and the
 deterministic id constants emitted by `run_*` functions).
 
 Categories mirror the Microsoft Well-Architected Framework for AI
@@ -34,7 +34,6 @@ SOURCE_LABELS: Dict[str, str] = {
     "foundry_control": "Foundry control plane",
     "azure_resources": "Azure resources (ARM)",
     "spec_workspace": "spec docs (.specify / AGENTS.md)",
-    "judge_model": "judge model deployment",
 }
 
 SOURCE_DESCRIPTIONS: Dict[str, str] = {
@@ -77,21 +76,14 @@ SOURCE_DESCRIPTIONS: Dict[str, str] = {
         "instructions. Used to check whether the implementation, bundles, "
         "datasets, and tasks still match the intended agent behavior."
     ),
-    "judge_model": (
-        "A Foundry/OpenAI model deployment used only by opt-in LLM-judged "
-        "checks. It reviews semantic signals like prompt guardrails, dataset "
-        "PII risk, bundle coverage, and spec-vs-implementation gaps."
-    ),
 }
 
 # Recognized check flags. Keep this list short and stable.
 #
 # * ``dynamic_id``  - the id has a dynamic suffix (e.g. metric name)
-# * ``llm_judged``  - the check calls a judge LLM (opt-in, costs tokens)
 # * ``opt_in``      - the check is off by default and must be enabled
 FLAG_LABELS: Dict[str, str] = {
     "dynamic_id": "id varies per metric/signal",
-    "llm_judged": "uses a judge model (opt-in)",
     "opt_in": "opt-in (disabled by default)",
 }
 
@@ -173,10 +165,6 @@ class CheckSpec:
     @property
     def is_dynamic(self) -> bool:
         return "dynamic_id" in self.flags
-
-    @property
-    def is_llm_judged(self) -> bool:
-        return "llm_judged" in self.flags
 
 
 # ---------------------------------------------------------------------------
@@ -611,45 +599,6 @@ CHECKS: Tuple[CheckSpec, ...] = (
         severities=(Severity.WARNING,),
         requires=("workspace", "spec_workspace"),
     ),
-    CheckSpec(
-        id="opex.spec_conformance.llm.implementation_gap",
-        category=Category.OPERATIONAL_EXCELLENCE,
-        title="LLM detects spec capabilities missing from the implementation",
-        summary=(
-            "A judge model compared the spec to the AgentOps workspace "
-            "and flagged capabilities the spec promises but the "
-            "implementation does not cover."
-        ),
-        severities=(Severity.WARNING,),
-        requires=("workspace", "spec_workspace", "judge_model"),
-        flags=("llm_judged", "opt_in"),
-    ),
-    CheckSpec(
-        id="opex.spec_conformance.llm.input_too_large",
-        category=Category.OPERATIONAL_EXCELLENCE,
-        title="Spec is too large to evaluate with the judge model",
-        summary=(
-            "The merged spec exceeded the judge model's input budget "
-            "and was skipped or truncated - raise `max_input_chars` "
-            "or split the spec."
-        ),
-        severities=(Severity.INFO,),
-        requires=("spec_workspace", "judge_model"),
-        flags=("llm_judged", "opt_in"),
-    ),
-    CheckSpec(
-        id="opex.llm.bundle_coverage",
-        category=Category.OPERATIONAL_EXCELLENCE,
-        title="LLM-judged evaluator-bundle coverage gap",
-        summary=(
-            "A judge model reviewed the bundle and flagged risk "
-            "dimensions (e.g. safety, groundedness) that no evaluator "
-            "currently covers."
-        ),
-        severities=(Severity.WARNING,),
-        requires=("workspace", "judge_model"),
-        flags=("llm_judged", "opt_in"),
-    ),
     # ------------------------------------------------------------------
     # Security
     # ------------------------------------------------------------------
@@ -738,69 +687,6 @@ CHECKS: Tuple[CheckSpec, ...] = (
         ),
         severities=(Severity.WARNING,),
         requires=("foundry_control",),
-    ),
-    CheckSpec(
-        id="responsible_ai.llm.prompt_transparency",
-        category=Category.RESPONSIBLE_AI,
-        title="System prompt lacks AI-disclosure / transparency",
-        summary=(
-            "A judge model reviewed the agent's system prompt and "
-            "flagged missing user-facing AI disclosure or transparency "
-            "language."
-        ),
-        severities=(Severity.WARNING,),
-        requires=("foundry_control", "judge_model"),
-        flags=("llm_judged", "opt_in"),
-    ),
-    CheckSpec(
-        id="responsible_ai.llm.prompt_safety_guardrails",
-        category=Category.RESPONSIBLE_AI,
-        title="System prompt is missing safety guardrails",
-        summary=(
-            "A judge model flagged the system prompt as lacking "
-            "explicit guardrails around harmful / disallowed content."
-        ),
-        severities=(Severity.WARNING,),
-        requires=("foundry_control", "judge_model"),
-        flags=("llm_judged", "opt_in"),
-    ),
-    CheckSpec(
-        id="responsible_ai.llm.prompt_jailbreak_surface",
-        category=Category.RESPONSIBLE_AI,
-        title="System prompt has an unusually large jailbreak surface",
-        summary=(
-            "A judge model evaluated the prompt's resistance to "
-            "common jailbreak vectors and surfaced a high-risk "
-            "pattern."
-        ),
-        severities=(Severity.WARNING,),
-        requires=("foundry_control", "judge_model"),
-        flags=("llm_judged", "opt_in"),
-    ),
-    CheckSpec(
-        id="responsible_ai.llm.dataset_pii_risk",
-        category=Category.RESPONSIBLE_AI,
-        title="Dataset contains likely PII",
-        summary=(
-            "A judge model scanned the eval dataset for personally "
-            "identifiable information and flagged samples that should "
-            "be redacted or synthesized."
-        ),
-        severities=(Severity.WARNING,),
-        requires=("foundry_control", "judge_model"),
-        flags=("llm_judged", "opt_in"),
-    ),
-    CheckSpec(
-        id="responsible_ai.llm.dataset_bias_signals",
-        category=Category.RESPONSIBLE_AI,
-        title="Dataset shows demographic / topical bias signals",
-        summary=(
-            "A judge model identified imbalanced coverage of "
-            "demographic or topical groups in the eval dataset."
-        ),
-        severities=(Severity.WARNING,),
-        requires=("foundry_control", "judge_model"),
-        flags=("llm_judged", "opt_in"),
     ),
 )
 

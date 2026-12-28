@@ -2,8 +2,9 @@
 
 Unlike :mod:`agentops.pipeline.publisher` (which uploads metrics that
 AgentOps already computed locally to the *Classic* Foundry Evaluations
-panel via OneDP), this module asks **Foundry to execute the agent and the
-evaluators server-side** through the OpenAI Evals API.
+panel via OneDP), this module asks **Foundry to execute the target and the
+evaluators server-side** through the OpenAI Evals API. The target is either
+a Foundry agent or a Foundry model deployment.
 
 The flow:
 
@@ -17,8 +18,11 @@ The flow:
    each AgentOps evaluator preset onto an ``azure_ai_evaluator`` testing
    criterion.
 5. Create the run with ``client.evals.runs.create(...)``, pointing at the
-   inline rows and using ``azure_ai_target_completions`` with an
-   ``agent_reference`` so Foundry invokes the agent itself.
+   dataset rows and using ``azure_ai_target_completions``. Agent targets use
+   ``{"type": "azure_ai_agent", "name", "version"}`` so Foundry invokes the
+   agent itself. Model targets (``model:<deployment>``) use
+   ``{"type": "azure_ai_model", "model": "<deployment>"}`` so Foundry calls
+   the deployment directly with no agent wrapper.
 6. Poll until the run terminates, then return identifiers + the portal URL.
 
 This module never re-runs the agent locally and never invokes evaluators
@@ -28,10 +32,16 @@ point of view.
 
 Limitations (documented in the YAML schema docstring as well):
 
-* Foundry agents only: a ``foundry_prompt`` target (``name:version``) or a
-  ``foundry_hosted`` endpoint URL carrying ``/agents/<name>/versions/<v>``.
-  Plain HTTP endpoints, local adapters, and direct model deployments are
-  rejected - Foundry has to be able to resolve the agent itself.
+* Supported targets are a ``foundry_prompt`` agent (``name:version``), a
+  ``foundry_hosted`` endpoint URL carrying ``/agents/<name>/versions/<v>``,
+  and a ``model_direct`` Foundry model deployment (``model:<deployment>``).
+  Plain HTTP endpoints and local adapters are rejected because Foundry has
+  to be able to resolve the target itself.
+* For model targets, the deployment under test and the judge deployment
+  used by AI-assisted evaluators (``AZURE_OPENAI_DEPLOYMENT`` or
+  ``AZURE_AI_MODEL_DEPLOYMENT_NAME``) are independent. Both are billed.
+  The model target uses the deployment's default sampling settings because
+  AgentOps does not send ``sampling_params``.
 * Only builtin evaluators that map cleanly onto ``azure_ai_evaluator``
   testing criteria are supported. Custom evaluators are skipped with a
   warning.
@@ -79,8 +89,15 @@ class CloudRunResult:
     #: or the download failed (in which case orchestrator falls back to
     #: a thin RunResult that just records the portal URL).
     output_items: List[Dict[str, Any]] = field(default_factory=list)
-    #: Dataset lineage and submission mode recorded for reports/Cockpit.
+    #: Dataset lineage and submission mode recorded for reports.
     dataset: Dict[str, Any] = field(default_factory=dict)
+    #: What Foundry evaluated: ``{"kind": "agent", "type": "azure_ai_agent",
+    #: "name", "version"}`` or ``{"kind": "model", "type": "azure_ai_model",
+    #: "deployment"}``.
+    target: Dict[str, Any] = field(default_factory=dict)
+    #: Deployment that grades responses for AI-assisted evaluators. Kept
+    #: separate from the model under test. ``None`` when no criterion needs one.
+    judge_deployment: Optional[str] = None
 
 
 # Map AgentOps evaluator class names to the OpenAI Evals API evaluator
@@ -128,6 +145,20 @@ _DEFAULT_POLL_INTERVAL_SECONDS = 2.0
 _DEFAULT_MAX_POLL_ATTEMPTS = 300  # 10 minutes at 2s intervals
 _DEFAULT_HEARTBEAT_SECONDS = 10.0
 _TERMINAL_STATUSES = {"completed", "failed", "canceled", "cancelled"}
+
+_CLOUD_AGENT_KINDS = frozenset({"foundry_prompt", "foundry_hosted"})
+_CLOUD_TARGET_KINDS = _CLOUD_AGENT_KINDS | {"model_direct"}
+
+
+def unsupported_cloud_target_message(kind: str) -> str:
+    """Actionable error for targets that ``execution: cloud`` cannot run."""
+    return (
+        "execution: cloud supports Foundry targets only. Use a "
+        "'name:version' prompt agent, a hosted agent endpoint URL containing "
+        "'/agents/<name>/versions/<version>', or a Foundry model deployment "
+        f"as 'model:<deployment>'. Got target.kind={kind!r}. Use "
+        "execution: local for plain HTTP/JSON or custom REST targets."
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -194,15 +225,34 @@ def run_on_foundry_cloud(
     """
     progress = progress or (lambda _msg: None)
 
-    if result.target.kind not in {"foundry_prompt", "foundry_hosted"}:
-        raise ValueError(
-            "execution: cloud only supports Foundry agents - either a "
-            "'name:version' prompt agent or a hosted agent endpoint URL "
-            "containing '/agents/<name>/versions/<version>'. Got "
-            f"target.kind={result.target.kind!r}."
-        )
+    if result.target.kind not in _CLOUD_TARGET_KINDS:
+        raise ValueError(unsupported_cloud_target_message(result.target.kind))
     if not dataset_path.exists():
         raise ValueError(f"dataset file not found: {dataset_path}")
+
+    if result.target.kind == "model_direct":
+        model_deployment = _require_model_deployment(result)
+        _require_input_field(dataset_path)
+        return _run_cloud_target(
+            result,
+            dataset_path=dataset_path,
+            project_endpoint=project_endpoint,
+            evaluation_name=evaluation_name,
+            dataset_sync=dataset_sync,
+            source_uri=source_uri,
+            display_name=display_name,
+            poll_interval_seconds=poll_interval_seconds,
+            max_poll_attempts=max_poll_attempts,
+            progress=progress,
+            target_payload={"type": "azure_ai_model", "model": model_deployment},
+            target_record={
+                "kind": "model",
+                "type": "azure_ai_model",
+                "deployment": model_deployment,
+            },
+            target_label=f"model deployment {model_deployment}",
+            model_deployment=model_deployment,
+        )
 
     agent_name = result.target.name
     agent_version = result.target.version
@@ -221,6 +271,54 @@ def run_on_foundry_cloud(
             f"reference; got name={agent_name!r} version={agent_version!r}"
         )
 
+    return _run_cloud_target(
+        result,
+        dataset_path=dataset_path,
+        project_endpoint=project_endpoint,
+        evaluation_name=evaluation_name,
+        dataset_sync=dataset_sync,
+        source_uri=source_uri,
+        display_name=display_name,
+        poll_interval_seconds=poll_interval_seconds,
+        max_poll_attempts=max_poll_attempts,
+        progress=progress,
+        target_payload={
+            "type": "azure_ai_agent",
+            "name": agent_name,
+            "version": agent_version,
+        },
+        target_record={
+            "kind": "agent",
+            "type": "azure_ai_agent",
+            "name": agent_name,
+            "version": agent_version,
+        },
+        target_label=f"agent {agent_name}:{agent_version}",
+        agent_name=agent_name,
+        agent_version=agent_version,
+    )
+
+
+def _run_cloud_target(
+    result: RunResult,
+    *,
+    dataset_path: Path,
+    project_endpoint: str,
+    evaluation_name: Optional[str],
+    dataset_sync: Optional[DatasetSyncConfig],
+    source_uri: Optional[str],
+    display_name: Optional[str],
+    poll_interval_seconds: float,
+    max_poll_attempts: int,
+    progress: Callable[[str], None],
+    target_payload: Dict[str, Any],
+    target_record: Dict[str, Any],
+    target_label: str,
+    agent_name: Optional[str] = None,
+    agent_version: Optional[str] = None,
+    model_deployment: Optional[str] = None,
+) -> CloudRunResult:
+    """Submit one eval + run for an already validated cloud target."""
     try:
         from azure.ai.projects import AIProjectClient  # noqa: WPS433
         from azure.identity import DefaultAzureCredential  # noqa: WPS433
@@ -249,7 +347,24 @@ def run_on_foundry_cloud(
             "criteria; nothing to evaluate server-side."
         )
 
+    judge_deployment = _judge_deployment(testing_criteria)
+
     progress(f"cloud: preparing run '{eval_name}'")
+    if model_deployment:
+        progress(
+            f"cloud: target under test: model deployment '{model_deployment}' "
+            "(azure_ai_model)"
+        )
+        if judge_deployment:
+            progress(
+                f"cloud: judge deployment for AI-assisted evaluators: "
+                f"'{judge_deployment}'"
+            )
+            if judge_deployment == model_deployment:
+                progress(
+                    "cloud: note: the judge deployment is the same as the "
+                    "model under test, so the model grades its own answers."
+                )
     progress(
         "cloud: remote Foundry evaluations are asynchronous; small smoke "
         "runs commonly take 30-90s depending on queueing, agent latency, "
@@ -281,9 +396,7 @@ def run_on_foundry_cloud(
     )
     eval_id = eval_obj.id
 
-    progress(
-        f"cloud: starting run for agent {agent_name}:{agent_version}"
-    )
+    progress(f"cloud: starting run for {target_label}")
     try:
         run_obj = openai_client.evals.runs.create(
             eval_id=eval_id,
@@ -304,16 +417,15 @@ def run_on_foundry_cloud(
                         }
                     ],
                 },
-                "target": {
-                    "type": "azure_ai_agent",
-                    "name": agent_name,
-                    "version": agent_version,
-                },
+                "target": target_payload,
             },
         )
     except Exception as exc:  # noqa: BLE001
         raise _friendly_run_create_error(
-            exc, agent_name=agent_name, agent_version=agent_version
+            exc,
+            agent_name=agent_name,
+            agent_version=agent_version,
+            model_deployment=model_deployment,
         ) from exc
     run_id = run_obj.id
 
@@ -334,9 +446,13 @@ def run_on_foundry_cloud(
     report_url = _extract_report_url(final_run)
 
     if status != "completed":
+        location = report_url or (
+            f"the Foundry portal Evaluations page (eval_id={eval_id}, "
+            f"run_id={run_id})"
+        )
         raise RuntimeError(
-            f"cloud evaluation run {run_id} terminated with status "
-            f"{status!r}; see {report_url or 'the Foundry portal'}."
+            f"cloud evaluation run {run_id} for {target_label} terminated "
+            f"with status {status!r}. See {location}."
         )
 
     progress(f"cloud: done. status={status}")
@@ -358,7 +474,51 @@ def run_on_foundry_cloud(
         evaluation_name=eval_name,
         output_items=output_items,
         dataset=dataset_lineage,
+        target=target_record,
+        judge_deployment=judge_deployment,
     )
+
+
+def _require_model_deployment(result: RunResult) -> str:
+    deployment = (result.target.deployment or "").strip()
+    if not deployment:
+        raise ValueError(
+            "execution: cloud with a model target needs a deployment name. "
+            "Set 'agent: model:<deployment>' in agentops.yaml, where "
+            "<deployment> is a model deployment in your Foundry project."
+        )
+    return deployment
+
+
+def _require_input_field(dataset_path: Path) -> None:
+    """Fail fast when a row cannot fill the ``{{item.input}}`` template.
+
+    Model targets receive only the rendered ``input`` text, so a missing or
+    empty field would send a blank prompt to the deployment.
+    """
+    with dataset_path.open("r", encoding="utf-8") as handle:
+        for line_number, line in enumerate(handle, start=1):
+            text = line.strip()
+            if not text:
+                continue
+            row = json.loads(text)
+            value = row.get("input") if isinstance(row, dict) else None
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(
+                    f"dataset row {line_number} has no 'input' text. "
+                    "execution: cloud with a model target sends each row's "
+                    "'input' field to the deployment as the user message. "
+                    "Add a non-empty string 'input' field to every row."
+                )
+
+
+def _judge_deployment(testing_criteria: List[Dict[str, Any]]) -> Optional[str]:
+    for criterion in testing_criteria:
+        params = criterion.get("initialization_parameters") or {}
+        deployment = params.get("deployment_name")
+        if deployment:
+            return str(deployment)
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -804,8 +964,9 @@ def _format_elapsed(seconds: float) -> str:
 def _friendly_run_create_error(
     exc: Exception,
     *,
-    agent_name: str,
-    agent_version: str,
+    agent_name: Optional[str] = None,
+    agent_version: Optional[str] = None,
+    model_deployment: Optional[str] = None,
 ) -> Exception:
     """Convert a noisy Foundry/OpenAI ``evals.runs.create`` failure into a
     short, actionable ``RuntimeError``.
@@ -819,6 +980,26 @@ def _friendly_run_create_error(
     """
     raw = _extract_error_message(exc) or str(exc)
     lowered = raw.lower()
+
+    if model_deployment:
+        if "was not found" in lowered or "resourcenotfound" in lowered or "deploymentnotfound" in lowered:
+            return RuntimeError(
+                f"Model deployment '{model_deployment}' was not found in your "
+                "Foundry project.\n"
+                "  - Check the name in 'agent: model:<deployment>'.\n"
+                "  - Confirm AZURE_AI_FOUNDRY_PROJECT_ENDPOINT points to the "
+                "project that owns the deployment.\n"
+                "  - List deployments in the Foundry portal under Models + "
+                "endpoints."
+            )
+        if "permission" in lowered or "forbidden" in lowered or "403" in raw:
+            return RuntimeError(
+                "Foundry denied the evaluation request (permission).\n"
+                f"  - Confirm you have access to the project that owns "
+                f"model deployment '{model_deployment}'.\n"
+                "  - Try `az login` with the correct tenant or check the "
+                "managed identity assigned to this environment."
+            )
 
     if "was not found" in lowered or "resourcenotfound" in lowered:
         return RuntimeError(

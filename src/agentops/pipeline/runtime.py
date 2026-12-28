@@ -11,13 +11,17 @@ from __future__ import annotations
 import importlib
 import inspect
 import json
+import logging
 import os
 import time
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from agentops.core.evaluators import EvaluatorPreset
 from agentops.core.results import RowMetric
+from agentops.pipeline import evaluator_model
+
+logger = logging.getLogger("agentops.pipeline")
 
 # Evaluator classes that require an evaluator model via ``model_config``.
 _AI_ASSISTED = {
@@ -64,11 +68,12 @@ def _credential() -> Any:
     return DefaultAzureCredential(exclude_developer_cli_credential=True, process_timeout=30)
 
 
-_REASONING_MODEL_PREFIXES = ("gpt-5", "o1", "o3", "o4")
+class EvaluatorConfigurationError(RuntimeError):
+    """Raised when the evaluator setup is wrong, as opposed to a low score."""
 
 
 def _evaluator_model_name() -> Optional[str]:
-    return os.getenv("AZURE_OPENAI_MODEL_NAME") or os.getenv("AZURE_AI_MODEL_NAME")
+    return evaluator_model.explicit_model_name()
 
 
 def _model_config() -> Dict[str, Any]:
@@ -128,10 +133,7 @@ def _model_config() -> Dict[str, Any]:
 def _is_reasoning_model_deployment(deployment: Optional[str]) -> bool:
     """Return whether an evaluator deployment needs reasoning-model parameters."""
 
-    if not deployment:
-        return False
-    normalized = deployment.strip().lower()
-    return any(normalized.startswith(prefix) for prefix in _REASONING_MODEL_PREFIXES)
+    return evaluator_model.is_reasoning_model_name(deployment)
 
 
 def _project_endpoint() -> str:
@@ -146,7 +148,12 @@ def _project_endpoint() -> str:
 _LATENCY_SENTINEL = object()
 
 
-def load_evaluator(preset: EvaluatorPreset) -> EvaluatorRuntime:
+def load_evaluator(
+    preset: EvaluatorPreset,
+    *,
+    project_endpoint: Optional[str] = None,
+    warn: Optional[Callable[[str], None]] = None,
+) -> EvaluatorRuntime:
     """Instantiate one evaluator. Raises a clear error if the SDK is missing."""
     if preset.class_name == "_latency":
         return EvaluatorRuntime(preset=preset, callable=_LATENCY_SENTINEL)
@@ -170,9 +177,14 @@ def load_evaluator(preset: EvaluatorPreset) -> EvaluatorRuntime:
     if preset.class_name in _AI_ASSISTED:
         model_config = _model_config()
         init_kwargs["model_config"] = model_config
-        if _is_reasoning_model_deployment(
-            _evaluator_model_name() or model_config.get("azure_deployment")
-        ):
+        resolution = evaluator_model.resolve_evaluator_model(
+            model_config.get("azure_deployment"),
+            project_endpoint=project_endpoint,
+        )
+        warning = evaluator_model.consume_warning(resolution)
+        if warning:
+            (warn or logger.warning)(warning)
+        if resolution.is_reasoning_model:
             init_kwargs["is_reasoning_model"] = True
     if preset.class_name in _SAFETY:
         init_kwargs["azure_ai_project"] = _project_endpoint()
@@ -187,8 +199,16 @@ def load_evaluator(preset: EvaluatorPreset) -> EvaluatorRuntime:
     return EvaluatorRuntime(preset=preset, callable=instance)
 
 
-def load_evaluators(presets: List[EvaluatorPreset]) -> List[EvaluatorRuntime]:
-    return [load_evaluator(preset) for preset in presets]
+def load_evaluators(
+    presets: List[EvaluatorPreset],
+    *,
+    project_endpoint: Optional[str] = None,
+    warn: Optional[Callable[[str], None]] = None,
+) -> List[EvaluatorRuntime]:
+    return [
+        load_evaluator(preset, project_endpoint=project_endpoint, warn=warn)
+        for preset in presets
+    ]
 
 
 # ---------------------------------------------------------------------------
@@ -478,6 +498,15 @@ def run_evaluator(
         reason = _extract_reason(result, preset.score_key)
         return RowMetric(name=preset.score_key, value=score, reason=reason)
     except Exception as exc:  # noqa: BLE001
+        if evaluator_model.is_token_parameter_error(exc):
+            # Every row would fail the same way, so stop the run with a
+            # configuration error (exit 1) instead of a misleading low score.
+            deployment = os.getenv("AZURE_OPENAI_DEPLOYMENT") or os.getenv(
+                "AZURE_AI_MODEL_DEPLOYMENT_NAME"
+            )
+            raise EvaluatorConfigurationError(
+                evaluator_model.token_parameter_error_message(preset.name, deployment, exc)
+            ) from exc
         return RowMetric(name=preset.score_key, error=str(exc))
 
 

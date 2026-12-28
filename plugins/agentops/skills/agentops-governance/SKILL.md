@@ -10,7 +10,7 @@ Use this skill to help a team:
 1. **Scaffold** the ASSERT and Red Team runners that AgentOps invokes as
    release-gate steps (`agentops assert run`, `agentops redteam run`).
 2. **Prepare reviewable governance artifacts** (ASSERT policies, ACS contracts,
-   red-team plans) that AgentOps Doctor, Cockpit, and the evidence pack
+   red-team plans) that AgentOps Doctor and the evidence pack
    reference.
 
 When scaffolding the runners, the skill writes files into the workspace
@@ -542,7 +542,6 @@ Run:
 
 ```bash
 agentops doctor --workspace . --evidence-pack
-agentops cockpit --workspace .
 ```
 
 Expected output:

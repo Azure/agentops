@@ -211,8 +211,7 @@ def _check_no_token_telemetry(
                 "OpenTelemetry GenAI conventions "
                 "(`gen_ai.usage.input_tokens` / "
                 "`gen_ai.usage.output_tokens`) are not being emitted, so "
-                "token-cost monitoring and the Tokens card on the "
-                "cockpit stay grey."
+                "token-cost monitoring stays empty."
             ),
             recommendation=(
                 "Wire the OpenAI instrumentor on the agent runtime "
@@ -268,7 +267,7 @@ def _check_no_runtime_telemetry(
             "Application Insights / Log Analytics is reachable but "
             "reports 0 requests over the lookback window. The "
             "agent runtime is not emitting telemetry, so the "
-            "cockpit, latency, errors, and runtime-safety "
+            "latency, errors, and runtime-safety "
             "checks have nothing to grade."
         )
         evidence = {
@@ -302,7 +301,7 @@ def _check_no_runtime_telemetry(
             recommendation=(
                 "Configure `sources.azure_monitor.app_insights_resource_id` "
                 "or set `APPLICATIONINSIGHTS_CONNECTION_STRING` with an "
-                "`ApplicationId`, install the `[cockpit]` extra, and connect "
+                "`ApplicationId`, and connect "
                 "Azure Monitor OpenTelemetry on the agent runtime "
                 "(call `configure_azure_monitor()` on startup). "
                 "See `docs/tutorial-end-to-end.md` -> "

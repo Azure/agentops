@@ -2,7 +2,7 @@
 
 This page is the canonical inventory of every check the AgentOps
 Doctor runs. Each row tells you the **finding id** that surfaces in
-`report.md` / the cockpit, the **WAF pillar** the check belongs to,
+`report.md`, the **WAF pillar** the check belongs to,
 the **data source** it reads, and the **detection signal** (the rule
 itself, in plain English).
 
@@ -21,19 +21,14 @@ itself, in plain English).
 > you want a shareable document. Use this page for the deeper "how each
 > rule detects the signal" reference.
 
-Two conventions across the table:
-
-* **Mechanism = `programmatic`** — the rule is deterministic: an SDK
-  call, a KQL query, a regex, a timestamp comparison, or a statistic.
-  Fast, reproducible, free to run, and always on.
-* **Mechanism = `llm-judged`** — the rule asks a judge model to look
-  at semantic signals a regex can't see (jailbreak surface, evaluator
-  coverage, etc.). Gated by `checks.llm_assist.enabled`, capped at
-  `warning` severity, never affects CI exit codes.
+Every rule is **programmatic** (the Mechanism column): it is deterministic
+and reads one or more data sources. It runs an SDK call, a KQL query, a
+regex, a timestamp comparison, or a statistic. Rules are fast, reproducible,
+free to run, and always on.
 
 ## Data sources
 
-The Doctor reaches Azure through six sources, all configured in
+The Doctor reaches Azure through five sources, all configured in
 `.agentops/agent.yaml`:
 
 | Source | Reads |
@@ -43,9 +38,6 @@ The Doctor reaches Azure through six sources, all configured in
 | `azure_monitor` | Application Insights / Log Analytics via REST (KQL) |
 | `foundry_control` | Foundry project / agents / evaluation rules via `azure-ai-projects` |
 | `azure_resources` | Cognitive Services account properties via `azure-mgmt-cognitiveservices`; inferred from explicit config, AZD `.azure/<env>/.env` when present, or Foundry endpoint/account matching |
-
-The LLM-judged rules additionally use the Foundry project's OpenAI
-client (auto-discovered) as the judge model.
 
 Azure sources fail open. When Doctor cannot authenticate, infer an AZD
 environment, match a single Azure AI account, or read a resource, it
@@ -63,7 +55,6 @@ stopping the whole run.
 | `waf.security.public_network_access` | warning | `azure_resources` | programmatic | `account.publicNetworkAccess == Disabled` (or private endpoint present) |
 | `waf.security.diagnostic_settings` | warning | `azure_resources` | programmatic | account has ≥1 diagnostic setting with a `workspace_id` |
 | `safety.runtime.content_filter` | warning | `azure_monitor` | programmatic | KQL hits on `gen_ai.response.finish_reasons contains content_filter` |
-| `responsible_ai.llm.prompt_jailbreak_surface` | info / warning | `foundry_control` | llm-judged | judge model scans system prompt for override-phrasing, embedded secrets, unbounded role-play |
 
 ### ⚙️ Operational Excellence
 
@@ -89,14 +80,12 @@ stopping the whole run.
 | `opex.flaky_metric.<metric>` | warning | `results_history` | programmatic | coefficient of variation across last N runs > `flaky_cv_threshold` |
 | `opex.no_token_telemetry` | warning | `azure_monitor` | programmatic | `request_count > 0` but `gen_ai.usage.input_tokens + output_tokens == 0` |
 | `opex.max_tokens_undefined` | warning | `workspace_files` | programmatic | no `max_tokens:` or `max_completion_tokens:` declared in any `agentops.yaml` / bundle YAML that configures a model |
-| `opex.llm.bundle_coverage` | info / warning | `workspace_files` | llm-judged | judge compares bundle YAML against agent description and flags missing built-ins |
 | `opex.spec_conformance.spec_missing` | warning | `workspace_files` | programmatic | spec-driven setup detected (`.specify/`, `AGENTS.md`, or Copilot instructions) but no readable spec body, so Doctor cannot verify bundles / datasets / tasks against intended agent behavior |
 | `opex.spec_conformance.tasks_stale` | warning | `workspace_files` | programmatic | unchecked task-list items in the spec have remained open past `stale_after_days`, which suggests the implementation plan may be stale or the task list was not maintained |
 | `opex.spec_conformance.tasks_orphaned` | warning | `workspace_files` | programmatic | checked task references a path missing from workspace |
 | `opex.spec_conformance.evaluator_drift` | warning | `workspace_files` | programmatic | evaluator mentioned in spec absent from `agentops.yaml` |
 | `opex.spec_conformance.dataset_drift` | warning | `workspace_files` | programmatic | dataset mentioned in spec absent from `.agentops/data/` |
 | `opex.spec_conformance.agent_drift` | warning | `workspace_files` | programmatic | spec `agent_id` doesn't match `agentops.yaml` |
-| `opex.spec_conformance.llm.implementation_gap` | info / warning | `workspace_files` | llm-judged | judge compares spec capabilities to workspace fingerprint |
 
 ### 🛟 Reliability
 
@@ -126,10 +115,6 @@ stopping the whole run.
 | `safety` | warning | `results_history` | programmatic | row-level content-safety metric at or above `severity_floor` in the latest eval |
 | `safety.config.continuous_eval_missing` | warning | `foundry_control` | programmatic | `foundry.evaluation_rules` empty while agents exist |
 | `safety.config.continuous_eval_disabled` | warning | `foundry_control` | programmatic | any `evaluation_rule.enabled == false` |
-| `responsible_ai.llm.prompt_transparency` | info / warning | `foundry_control` | llm-judged | judge scans agent instructions for AI-disclosure / source-citation / role-scope |
-| `responsible_ai.llm.prompt_safety_guardrails` | info / warning | `foundry_control` | llm-judged | judge looks for refusal patterns across the four harm categories |
-| `responsible_ai.llm.dataset_pii_risk` | info / warning | `workspace_files` | llm-judged | judge scans `.agentops/data/*.jsonl` sample for PII |
-| `responsible_ai.llm.dataset_bias_signals` | info / warning | `workspace_files` | llm-judged | judge scores dataset sample for demographic / role / domain / tone skew |
 
 ## Configuring the checks
 
