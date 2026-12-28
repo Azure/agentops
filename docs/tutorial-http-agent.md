@@ -212,7 +212,7 @@ install AgentOps, and install the Copilot skills:
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -U pip
-python -m pip install "agentops-accelerator[cockpit]"
+python -m pip install agentops-accelerator
 agentops --version
 agentops skills install
 ```
@@ -967,9 +967,8 @@ agentops doctor --evidence-pack
   [Ship](ship.md).
 - **Monitor.** Read traces, telemetry, and Doctor findings for the dev run in
   Foundry and Azure Monitor.
-- **Operate.** Review the evidence pack, decide ship or no-ship, and open Cockpit for
-  a single readiness view with `agentops cockpit --workspace .`. See
-  [Operate](operate.md).
+- **Operate.** Review the evidence pack and the Doctor report, then decide ship
+  or no-ship. See [Operate](operate.md).
 
 ## What you walk away knowing
 

@@ -47,22 +47,10 @@ def test_eval_help_does_not_expose_compare_subcommand() -> None:
 
 
 def test_removed_command_groups_are_not_wired() -> None:
-    """Retired and former stub command groups are absent.
-
-    `cockpit` is now the real command that opens the local UI."""
-    for group in ("monitor", "model", "dataset", "config", "telemetry"):
+    """Retired and former stub command groups are absent."""
+    for group in ("monitor", "model", "dataset", "config", "telemetry", "cockpit"):
         result = runner.invoke(app, [group, "--help"])
         assert result.exit_code != 0, f"unexpected: 'agentops {group}' is still wired"
-
-
-def test_cockpit_command_wired() -> None:
-    """`agentops cockpit` exposes the local cockpit server."""
-    result = runner.invoke(app, ["cockpit", "--help"])
-    assert result.exit_code == 0
-    stripped = _strip_ansi(result.stdout)
-    assert "cockpit" in stripped.lower()
-    assert "Reads ``" not in stripped
-    assert "pip install agentops-accelerator" not in stripped
 
 
 def test_workflow_command_exposes_analyze_and_generate() -> None:

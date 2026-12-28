@@ -21,7 +21,7 @@ a URL, use the HTTP agent tutorial.
 <div class="agentops-card" markdown>
 ### :material-robot-happy: Prompt agent tutorial
 For a **Foundry-managed prompt agent** referenced as `name:version`. Build a small
-Travel Agent, add a PR gate, and read the evidence in the Cockpit.
+Travel Agent, add a PR gate, and read the evidence in the Doctor report.
 
 [Start the prompt agent tutorial :material-arrow-right:](tutorial-prompt-agent.md){ .md-button--pill }
 </div>

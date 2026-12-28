@@ -416,8 +416,8 @@ step fails silently (every metric returns `null`) if only one is in place:
 
 Tell the user that CI evals emit `agentops.eval.*` telemetry and scheduled
 Doctor runs emit `agentops.agent.finding.*` telemetry when App Insights is
-configured or auto-discovered. The Cockpit uses those signals for Azure
-Monitor deep links.
+configured or auto-discovered. Use Azure Monitor or the Foundry portal to
+explore those signals.
 
 ### Azure DevOps (Service Connection)
 
@@ -480,7 +480,7 @@ needed, put it behind azd's native hook mechanism in `azure.yaml`.
 For Azure AI accelerators copied from templates, use AgentOps to make the
 landing-zone path actionable:
 
-1. AgentOps handles eval gates, Doctor, reports, Cockpit readiness, and the
+1. AgentOps handles eval gates, Doctor, reports, release evidence, and the
    workflow guardrails around deployment.
 2. Foundry manages hosted agents, prompt-agent versions, evaluations, traces,
    monitoring, datasets, and operations.

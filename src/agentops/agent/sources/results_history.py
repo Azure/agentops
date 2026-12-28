@@ -39,8 +39,7 @@ class RunSummary:
     methodology_fingerprint: Optional[str] = None
     # Coarser than `methodology_fingerprint` - same agent identity, dataset,
     # and evaluator set, but version/deployment excluded. Used for
-    # Cockpit-style display grouping (same grouping concept as
-    # `cockpit._version_lineage_key`) - *not* for picking `previous_run` in
+    # display grouping - *not* for picking `previous_run` in
     # `agent.checks.regression` (see `agent_identity_key` below for that).
     lineage_key: Optional[str] = None
     # Narrower still than `lineage_key`: agent identity alone, dataset and
@@ -165,8 +164,8 @@ def _summarize(path: Path) -> Optional[RunSummary]:
 def _agent_identity_key(data: Dict[str, Any]) -> Optional[str]:
     """The run's agent identity alone (see
     ``regression_insight.agent_identity_from_fields`` - the single source
-    of truth for this, shared with Cockpit (``cockpit._version_lineage_key``)
-    and ``build_regression_insight``'s own comparability check), with no
+    of truth for this, shared with ``build_regression_insight``'s own
+    comparability check), with no
     dataset/evaluator information folded in. Feeds ``RunSummary
     .agent_identity_key`` - see that field's docstring for why
     ``agent.checks.regression`` needs exactly this, narrower than
@@ -187,9 +186,8 @@ def _agent_identity_key(data: Dict[str, Any]) -> Optional[str]:
 def _lineage_key(data: Dict[str, Any]) -> Optional[str]:
     """Derive a stable hash of (agent identity, dataset, evaluators) -
     deliberately excluding the agent's version/deployment, unlike
-    ``_methodology_fingerprint`` below. This is the *display* grouping key
-    (same concept as ``cockpit._version_lineage_key``) - for picking the
-    comparison partner for causal regression attribution,
+    ``_methodology_fingerprint`` below. This is the *display* grouping key.
+    For picking the comparison partner for causal regression attribution,
     ``agent.checks.regression`` uses the narrower ``_agent_identity_key``
     above instead (see its docstring and ``RunSummary.agent_identity_key``
     for why: a dataset/evaluator change must itself remain attributable,

@@ -22,7 +22,7 @@ def test_root_explain_renders_cli_manual() -> None:
     normalized = " ".join(stripped.split())
     assert "AgentOps CLI" in stripped
     assert "AGENTOPS EXPLAIN / detailed command guide" in stripped
-    assert "AgentOps Toolkit" in stripped
+    assert "AgentOps Accelerator" in stripped
     assert "can we ship it, and where is the proof" in normalized
     assert "Foundry runs the agent. AgentOps proves the release is ready" in normalized
     assert "COMMAND" in stripped
@@ -32,12 +32,12 @@ def test_root_explain_renders_cli_manual() -> None:
 
 
 def test_explain_accepts_command_path() -> None:
-    result = runner.invoke(app, ["explain", "cockpit", "--no-pager"])
+    result = runner.invoke(app, ["explain", "eval", "run", "--no-pager"])
 
     assert result.exit_code == 0, result.stdout
     stripped = _strip_ansi(result.stdout)
-    assert "AgentOps Cockpit" in stripped
-    assert "agentops cockpit [--host HOST]" in stripped
+    assert "Run evaluation" in stripped
+    assert "agentops eval run" in stripped
     assert "HOW IT WORKS" in stripped
 
 
@@ -62,12 +62,11 @@ def test_eval_analyze_explain_renders_manual() -> None:
 
 
 def test_leaf_explain_alias_renders_without_running_command() -> None:
-    result = runner.invoke(app, ["cockpit", "explain"])
+    result = runner.invoke(app, ["report", "generate", "explain"])
 
     assert result.exit_code == 0, result.stdout
     stripped = _strip_ansi(result.stdout)
-    assert "AgentOps Cockpit" in stripped
-    assert "The local browser Cockpit" in stripped
+    assert "agentops report generate" in stripped
 
 
 def test_workflow_analyze_explain_renders_manual() -> None:
@@ -99,7 +98,7 @@ def test_explain_open_creates_browser_copy(monkeypatch) -> None:
     opened: list[str] = []
     monkeypatch.setattr("webbrowser.open", opened.append)
 
-    result = runner.invoke(app, ["explain", "cockpit", "--open"])
+    result = runner.invoke(app, ["explain", "doctor", "--open"])
 
     assert result.exit_code == 0, result.stdout
     assert "Opened browser copy:" in result.stdout

@@ -1,13 +1,11 @@
 # AgentOps Watchdog Agent configuration.
 #
 # Every section is optional — sources auto-skip with a diagnostic note when
-# they are disabled, missing required config, or missing the optional Azure
-# extras (`pip install "agentops-accelerator[cockpit] @ git+https://github.com/Azure/agentops.git@main"`).
+# they are disabled or missing required config.
 #
 # Run:
 #
 #   agentops doctor
-#   agentops cockpit                    # local read-only UI
 #
 version: 1
 

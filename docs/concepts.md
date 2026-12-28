@@ -17,7 +17,7 @@ those signals into a repeatable release loop:
 - Stable `results.json` and PR-friendly `report.md`
 - Doctor diagnostics and release evidence
 - Trace-to-dataset promotion
-- Generated workflows and a local Cockpit
+- Generated workflows
 
 Use Foundry for runtime, evaluation, observability, and official drilldown. Use
 AgentOps to keep the release contract close to the code: initialize, evaluate,
@@ -37,7 +37,6 @@ can both use.
 | `report.md` | PR review: what passed, what failed, and what changed from the baseline. |
 | `results.json` | CI automation: stable metrics, thresholds, exit status, and target details. |
 | `evidence.md` / `evidence.json` | Release approval: the proof package for the ship/no-ship decision. |
-| Cockpit | Local review: latest evals, Doctor findings, evidence, and next actions in one view. |
 
 ## Reference architecture
 
@@ -51,7 +50,7 @@ evaluation set.
 | Area | What it owns |
 |---|---|
 | **Sandbox inner loop** | Create, evaluate, and improve the candidate agent in a safe Foundry project before it is promoted. |
-| **AgentOps Accelerator** | Keep release readiness close to the repo: config, datasets, evaluation gates, Doctor diagnostics, Cockpit views, CI workflows, thresholds, and release evidence. |
+| **AgentOps Accelerator** | Keep release readiness close to the repo: config, datasets, evaluation gates, Doctor diagnostics, CI workflows, thresholds, and release evidence. |
 | **Foundry** | Hosts managed agent projects, Prompt Agent and Hosted Agent runtime options, traces, operate views, guardrails, and evaluations where applicable. |
 | **Outer loop delivery** | Move the same reviewed candidate through dev, QA or staging, and production. Production release should be gated by reviewable evidence, not memory or a manual spot check. |
 | **Operate and improve** | Watch telemetry, dashboards, alerts, cost, success rate, compliance, quota, security posture, and data governance. Turn production traces into the next regression cases. |
@@ -209,8 +208,8 @@ acs_path: acs.yaml
 redteam_path: .agentops/governance/redteam-plan.md
 ```
 
-AgentOps records path, hash, status, and ACS checkpoint coverage in Doctor,
-Cockpit, and release evidence. ASSERT execution, ACS enforcement, Guided
+AgentOps records path, hash, status, and ACS checkpoint coverage in Doctor
+and release evidence. ASSERT execution, ACS enforcement, Guided
 Guardrail setup, and red-team scans remain in their owning tools.
 
 ## Evaluation Scenarios

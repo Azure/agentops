@@ -108,75 +108,6 @@ the release reviewer should stop; `ready_with_warnings` means the release can be
 reviewed with explicit gaps. The underlying Doctor exit code still depends only
 on `--severity-fail`.
 
-### Verified Azure Monitor alerting ("Alerts wired")
-
-The Cockpit "Alerts wired" readiness card and any alert-related Doctor context
-are backed by a **real, read-only inventory of Azure Monitor alert rules**, not
-by a substring match in an IaC template. AgentOps resolves the Application
-Insights resource linked to the Foundry project, then lists the metric alerts
-and scheduled-query rules scoped to it and checks that each candidate rule is
-enabled, correctly scoped, has a condition, and is attached to at least one
-enabled action group. Only the **count and enabled-state** of action groups are
-read — receiver addresses, phone numbers, and webhook URLs are never inspected,
-logged, or emitted.
-
-The card resolves to one of six deterministic states:
-
-| State | Card status | Meaning |
-|---|---|---|
-| `ready` | ok | ≥1 enabled rule scoped to the App Insights resource with an action group. |
-| `no_recent_signal` | info | Rules are configured and scoped, but no matching telemetry was seen in the recent window. |
-| `not_configured` | warn | No enabled rule targets the resource. |
-| `misconfigured` | warn | Rules exist but are disabled, mis-scoped, or missing an action group. |
-| `cannot_verify` | cannot_verify | The inventory could not be read (auth unavailable / insufficient RBAC / SDK missing). **This never means "not configured".** |
-| `not_applicable` | info / hidden | No Foundry project endpoint is configured, so nothing can be inventoried. |
-
-IaC markers (`Microsoft.Insights/metricAlerts`, `azurerm_monitor_metric_alert`,
-scheduled-query equivalents) found under `infra/`, `deploy/`, or root
-`*.bicep` / `*.tf` are surfaced **only as deployment provenance** in the detail
-text. A string in a template is not proof a rule is deployed and enabled, so
-provenance never upgrades the card to `ready`.
-
-#### Minimum read-only RBAC to verify alerting
-
-To inventory alert rules without any write access, grant the identity running
-Cockpit/Doctor the built-in **`Monitoring Reader`** role at the scope that
-contains the alerting resources (typically the resource group, or the
-subscription if rules live at subscription scope):
-
-- **Alert rules** (`Microsoft.Insights/metricAlerts`,
-  `Microsoft.Insights/scheduledQueryRules`) — list/read.
-- **Action Groups** (`Microsoft.Insights/actionGroups`) — read count and
-  enabled-state only (never the receivers).
-- **Application Insights** component (`Microsoft.Insights/components`) — read, to
-  resolve the Foundry-linked resource id.
-- **Log Analytics** workspace (`Microsoft.OperationalInsights/workspaces`) —
-  read, for scheduled-query rule scopes.
-
-`Monitoring Reader` covers all four read paths and grants no ability to create,
-mutate, delete, or test-fire any rule or action group. AgentOps is read-only by
-design and never calls an Action Group test/notification API.
-
-#### Three signals that are *not* interchangeable
-
-Release reviewers must not conflate three distinct notification mechanisms:
-
-1. **Verified Azure Monitor alerting** — deployed metric/scheduled-query alert
-   rules on the production App Insights resource that fire action groups when a
-   live threshold is breached. This is what the "Alerts wired" card verifies.
-2. **Foundry continuous-evaluation telemetry** — Foundry's server-side
-   continuous evaluation of agent runs (`foundry_control`, `safety`
-   continuous-eval rules). It scores quality/safety of runs but does **not**
-   page anyone; a passing eval rule is not an alert.
-3. **CI workflow failure notification** — a scheduled-Doctor or eval workflow
-   whose non-zero exit code fails the pipeline and notifies via the CI provider.
-   It gates the repository, not the running production service.
-
-Each answers a different question ("is production breaching a threshold right
-now", "are agent runs scoring well", "did the last CI gate pass"). A project can
-have any one without the others, so AgentOps reports them separately and never
-treats one as a substitute for another.
-
 ### Extension point: Microsoft 365 Copilot agents
 
 The four sources above all target Azure Foundry workloads.
@@ -254,7 +185,7 @@ implementation. Pluggable detectors:
 * `agents-md` - reads `AGENTS.md`, `.github/copilot-instructions.md`,
   `.github/instructions.md`, `CLAUDE.md`.
 
-Deterministic findings (all `info` / `warning`, never `critical`):
+All findings are deterministic (`info` / `warning`, never `critical`):
 
 | Finding id | Detection |
 |---|---|
@@ -265,12 +196,7 @@ Deterministic findings (all `info` / `warning`, never `critical`):
 | `opex.spec_conformance.dataset_drift` | Spec mentions datasets absent from the workspace. |
 | `opex.spec_conformance.agent_drift` | Spec's agent id doesn't match `agentops.yaml`. |
 
-Opt-in LLM gap-analysis
-(`opex.spec_conformance.llm.implementation_gap`) runs only when both
-the global `checks.llm_assist.enabled` and
-`checks.operational_excellence.spec_conformance.llm_assist.enabled`
-flags are true (and `AGENTOPS_DOCTOR_LLM_ASSIST` is not `0`). The LLM
-rule never emits `critical`. Configure it under:
+Configure the check under:
 
 ```yaml
 checks:
@@ -280,11 +206,6 @@ checks:
       detectors: [spec-kit, agents-md]
       stale_after_days: 30
       skip: []
-      llm_assist:
-        enabled: false
-        severity_floor: 0.6
-        max_input_chars: 30000
-        max_workspace_paths: 200
 ```
 
 ## 5. A typical report - annotated
@@ -346,82 +267,7 @@ generate --doctor-gate warning`. Use `--severity-fail none` (or
 PR workflow that delegates the merge decision entirely to the eval step.
 Runtime or configuration errors still return `1`.
 
-## 7. LLM-judged checks
-
-Every deterministic check listed above is fast, reproducible, and free
-to run in CI. But it leaves a class of signals on the table: anything
-that needs semantic judgement of the artefacts the project ships - the
-agent's system prompt, the dataset rows, the bundle's evaluator
-choice.
-
-The Doctor closes that gap with **LLM-judged checks**. They run on
-every `agentops doctor` invocation by default. The judge model is
-**auto-discovered from the Foundry project** the first time it runs:
-the Doctor lists the project's deployments, picks a chat-capable one
-(preferring mini / cheaper models to keep token cost down), caches
-the choice, and reuses it on subsequent runs.
-
-### Six advisory rules
-
-| Finding id | Category | What it audits |
-|---|---|---|
-| `responsible_ai.llm.prompt_transparency` | `responsible_ai` | System prompt discloses AI nature, cites sources, sets a role/scope. |
-| `responsible_ai.llm.prompt_safety_guardrails` | `responsible_ai` | System prompt has refusal patterns for the four harm categories (violence, self-harm, sexual, hate / unfairness). |
-| `responsible_ai.llm.prompt_jailbreak_surface` | `responsible_ai` | System prompt resists known trapdoor patterns (override phrasing, embedded secrets, unbounded role-play). |
-| `responsible_ai.llm.dataset_pii_risk` | `responsible_ai` | Sample of `.agentops/data/*.jsonl` rows scanned for PII (names, emails, phones, ids, addresses, DOBs). |
-| `responsible_ai.llm.dataset_bias_signals` | `responsible_ai` | Sample of dataset rows judged for demographic / role / domain / tone / happy-path skew. |
-| `opex.llm.bundle_coverage` | `operational_excellence` | Bundle YAML + agent description compared, missing built-in evaluators flagged. |
-
-Findings carry `source: "llm_judge"` and a `[LLM-judged]` prefix in
-the title. Severity caps at **WARNING** by design - the judge is
-advisory, never fail-the-build. The judge's `confidence` and short
-`reasoning` are kept in the finding's evidence so the user can audit
-the call.
-
-### Tuning (optional)
-
-```yaml
-# .agentops/agent.yaml
-checks:
-  llm_assist:
-    enabled: true            # default; set false to skip the suite
-    deployment_name: null    # explicit override; otherwise auto-discovered
-    project_endpoint_env: AZURE_AI_FOUNDRY_PROJECT_ENDPOINT
-    max_dataset_rows: 50     # cap rows sent to the judge per check
-    min_confidence: 0.6      # findings below this are dropped silently
-    cache_ttl_days: 30
-    rules: []                # empty = run all; or list rule ids to opt-in
-```
-
-If you do not want the LLM-judged suite at all - for example, an
-ephemeral CI sandbox with no Foundry credentials - set
-`enabled: false` and only the deterministic checks run.
-
-### Cost guardrails
-
-* **Auto-discovery prefers mini models.** When picking a deployment
-  automatically, the Doctor favours `gpt-*-mini` first so judge calls
-  stay cheap by default.
-* **Cache.** Each judge call hashes its inputs (prompt, dataset bytes,
-  bundle YAML). Results land in `.agentops/cache/llm/<hash>.json`.
-  Re-running the Doctor with unchanged inputs costs zero tokens.
-* **Sampling.** `max_dataset_rows` caps how many rows the dataset
-  rules ship to the judge (default 50).
-* **Min confidence.** Low-confidence verdicts are dropped before they
-  reach the report, so the only LLM findings you see are ones the
-  judge is willing to stand behind.
-
-### Suggested fixes
-
-Every LLM-judged finding asks the judge for **two to four concrete,
-case-specific fixes** in addition to its risk verdict. Those land in
-the finding's `evidence.suggestions` list and are spliced into the
-recommendation block of `report.md`. Cockpit renders them in a
-collapsible **Suggested fixes** panel next to each finding. The
-panel is read-only by design - the user reviews and applies; the
-Doctor itself does not write to files.
-
-## 9. Customising
+## 7. Customising
 
 Three knobs:
 
@@ -435,7 +281,7 @@ For thresholds, source configuration, and check toggles, edit
 `.agentops/agent.yaml`. The starter template lives in
 `src/agentops/templates/agent.yaml`.
 
-## 10. The WAF knowledge base (editable CSV)
+## 8. The WAF knowledge base (editable CSV)
 
 The Doctor ships with a **packaged baseline** at
 [`src/agentops/agent/knowledge/waf-checklist.csv`](https://github.com/Azure/agentops/blob/main/src/agentops/agent/knowledge/waf-checklist.csv).
@@ -464,7 +310,7 @@ The workspace file is meant to be committed to git alongside the
 rest of `.agentops/`, so the override is reproducible across team
 members and CI.
 
-## 10. Standards we anchor to
+## 9. Standards we anchor to
 
 - **Microsoft Well-Architected Framework for AI workloads**  -
   https://learn.microsoft.com/azure/well-architected/ai/. Source of
@@ -477,12 +323,11 @@ members and CI.
   ship in `.agentops/waf-checklist.csv`. Each Doctor finding cites
   the matching WAF item and links to the Microsoft Learn page.
 
-## 11. Next steps
+## 10. Next steps
 
 - Walk through a full setup with Azure resources: pick a
   [tutorial](tutorials.md).
-- Open the workspace command center: `agentops cockpit` shows eval
-  history, Doctor findings, CI/CD status, telemetry readiness, and
-  Foundry/Azure navigation.
+- Review runtime signals where they live: the Foundry portal
+  (**Monitor**, **Evaluations**, **Traces**) and Azure Monitor.
 - Audit a repo from CI: there's a ready-made GitHub Actions cron in
   the tutorial.

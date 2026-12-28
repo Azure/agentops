@@ -1,8 +1,8 @@
-"""Pre-flight checks shared by `agentops doctor` and `agentops cockpit`.
+"""Pre-flight checks for `agentops doctor`.
 
 Goal: surface every reason the agent might silently misbehave *before*
-the user waits ~20 seconds for the first cockpit render or the first
-doctor run, and tell them exactly what to fix.
+the user waits for the first doctor run, and tell them exactly what
+to fix.
 
 The checks are intentionally fast and best-effort:
 
@@ -125,7 +125,7 @@ def _check_azure_cli() -> PreflightCheck:
             display_name="Azure authentication",
             status="skip",
             message="azure-identity SDK not installed.",
-            remediation="Install the cockpit extra: pip install agentops-accelerator[cockpit].",
+            remediation="Reinstall AgentOps: pip install agentops-accelerator.",
             duration_seconds=time.time() - started,
         )
     try:
@@ -148,8 +148,8 @@ def _check_azure_cli() -> PreflightCheck:
             snippet = str(exc).splitlines()[0][:200]
             msg = f"Azure token acquisition failed: {snippet}"
             remediation = (
-                "Check your network, your `az login` state, and the "
-                "cockpit server logs at DEBUG for the full credential "
+                "Check your network and your `az login` state, then "
+                "re-run with AGENTOPS_DEBUG=1 for the full credential "
                 "chain."
             )
         return PreflightCheck(
@@ -331,63 +331,11 @@ def _check_application_insights_env() -> PreflightCheck:
 
 
 # ---------------------------------------------------------------------------
-# Cockpit startup guidance
-# ---------------------------------------------------------------------------
-
-
-_DOCTOR_GUIDANCE = (
-    "Run agentops doctor to generate readiness findings, then refresh Cockpit."
-)
-
-
-def workspace_is_initialized(workspace: Path) -> bool:
-    """True when the workspace has been scaffolded by ``agentops init``.
-
-    The presence of the ``.agentops/`` directory is the same signal the
-    workspace pre-flight check uses to decide whether workspace-dependent
-    checks can run at all.
-    """
-    return (workspace / ".agentops").is_dir()
-
-
-def _has_doctor_findings(workspace: Path) -> bool:
-    """True when a prior Doctor run has recorded findings locally.
-
-    Filesystem-only and read-only: a non-empty
-    ``.agentops/agent/history.jsonl`` means Doctor has already produced
-    readiness findings for this workspace.
-    """
-    history = workspace / ".agentops" / "agent" / "history.jsonl"
-    try:
-        return history.is_file() and history.stat().st_size > 0
-    except OSError:
-        return False
-
-
-def cockpit_doctor_guidance(workspace: Path) -> Optional[str]:
-    """Return the state-aware Doctor guidance line for cockpit startup.
-
-    * Before the workspace is initialized, return ``None`` — the workspace
-      warning already tells the user to run ``agentops init`` and Doctor
-      cannot produce meaningful findings yet.
-    * Once initialized but with no Doctor findings, return the clearer
-      state-aware prompt.
-    * When Doctor findings already exist, return ``None`` — nothing new to
-      say.
-    """
-    if not workspace_is_initialized(workspace):
-        return None
-    if _has_doctor_findings(workspace):
-        return None
-    return _DOCTOR_GUIDANCE
-
-
-# ---------------------------------------------------------------------------
 # Public entry point
 # ---------------------------------------------------------------------------
 
 
-_Scope = Literal["doctor", "cockpit"]
+_Scope = Literal["doctor"]
 
 
 def run_preflight(

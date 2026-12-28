@@ -5,6 +5,34 @@ This format follows [Keep a Changelog](https://keepachangelog.com/) and adheres 
 
 ## [Unreleased]
 
+### Changed
+- **One install for everything.** Doctor's Azure dependencies
+  (`azure-monitor-query`, `azure-mgmt-cognitiveservices`,
+  `azure-mgmt-monitor`, `azure-mgmt-authorization`) are now part of the core
+  package. `pip install agentops-accelerator` gives the full Doctor. The
+  `[cockpit]` extra is gone. The install no longer pulls `fastapi`,
+  `uvicorn` or `markdown`.
+- **Faster installs with uv.** The README and docs now recommend
+  `uv tool install agentops-accelerator`. uv downloads packages in parallel.
+  In our measurement on a cold cache, it installed the package in 51 seconds
+  where pip took 469 seconds. The generated Azure DevOps deploy and scheduled
+  Doctor pipelines now install AgentOps with `uv pip install`. PR gate
+  templates keep the isolated pip install from #499.
+
+### Removed
+- **Local Cockpit.** The `agentops cockpit` command, its explain page, and
+  the localhost UI are removed. Use `agentops doctor` and `report.md` for
+  readiness, and the Foundry portal or Azure Monitor for runtime views.
+- **Doctor LLM assist.** The opt-in LLM-judged Doctor checks
+  (`responsible_ai.llm.*`, `opex.llm.bundle_coverage`,
+  `opex.spec_conformance.llm.*`) and the `checks.llm_assist` and
+  `checks.operational_excellence.spec_conformance.llm_assist` keys in
+  `.agentops/agent.yaml` are removed. Doctor checks are now all
+  deterministic. A config file that still sets these keys fails validation.
+- **Stale telemetry command docs.** References to `agentops telemetry
+  dashboard` and `agentops telemetry preview`, which no longer exist, are
+  removed from the docs.
+
 ## [0.16.3] - 2026-12-27
 
 ### Changed
