@@ -900,6 +900,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#evaluate-a-model-deployment-in-foundry-cloud" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Evaluate a model deployment in Foundry cloud
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#delegating-to-azd" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1730,6 +1741,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#evaluate-a-model-deployment-in-foundry-cloud" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Evaluate a model deployment in Foundry cloud
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#delegating-to-azd" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1882,23 +1904,25 @@ The output is written to that workspace under <code>.agentops/results/latest/</c
 </tr>
 <tr>
 <td><code>execution: cloud</code></td>
-<td>Foundry runs the agent and evaluators server-side.</td>
+<td>Foundry runs the agent or model deployment and the evaluators server-side.</td>
 <td>New Foundry Evaluations.</td>
 </tr>
 </tbody>
 </table>
 <p><code>execution: cloud</code> needs a target Foundry can resolve on its own: a prompt agent
-declared as <code>name:version</code>, or a hosted agent endpoint whose URL contains
-<code>/agents/&lt;name&gt;/versions/&lt;version&gt;</code>. AgentOps parses the name and version out of
+declared as <code>name:version</code>, a hosted agent endpoint whose URL contains
+<code>/agents/&lt;name&gt;/versions/&lt;version&gt;</code>, or a model deployment declared as
+<code>model:&lt;deployment&gt;</code> (see
+<a href="#evaluate-a-model-deployment-in-foundry-cloud">Evaluate a model deployment in Foundry cloud</a>). AgentOps parses the name and version out of
 that URL and builds the server-side target from it, so you do not have to
 duplicate the reference. Only the name and version are used. The run is
 submitted against the project in <code>AZURE_AI_FOUNDRY_PROJECT_ENDPOINT</code>, so that
 endpoint must point at the project that holds the agent version. A hosted
 endpoint without the versioned path is rejected with a message telling you to
 add it or set <code>agent: &lt;name&gt;:&lt;version&gt;</code>.</p>
-<p>Generic HTTP endpoints and raw model deployments always use the local runner; to
-make those results visible in Foundry, use <code>publish: true</code>, which targets the
-Classic Foundry Evaluations upload path.</p>
+<p>Generic HTTP endpoints always use the local runner. To make those results
+visible in Foundry, use <code>publish: true</code>, which targets the Classic Foundry
+Evaluations upload path.</p>
 <p>If you configure Application Insights, AgentOps also emits telemetry spans so
 the run can be inspected through Foundry tracing or Azure Monitor Logs. That is
 separate from the Evaluations page.</p>
@@ -2169,7 +2193,8 @@ catalog of evaluator names and their required inputs, see
 </div>
 <h2 id="where-the-run-executes">Where the run executes<a class="headerlink" href="#where-the-run-executes" title="Permanent link">&para;</a></h2>
 <p>The <code>execution:</code> field decides where the evaluation actually runs. Local is the
-default and works for every target. Cloud runs a Foundry agent server-side. The
+default and works for every target. Cloud runs a Foundry agent or model
+deployment server-side. The
 azd recipe path delegates to an azd evaluation flow — either the current
 <code>azd ai eval</code> surface or the legacy <code>azd ai agent eval</code> one, chosen by the
 recipe. See <a href="#delegating-to-azd">Delegating to azd</a> below.</p>
@@ -2203,15 +2228,81 @@ recipe. See <a href="#delegating-to-azd">Delegating to azd</a> below.</p>
 </tr>
 <tr>
 <td>Raw model deployment (<code>model:&lt;name&gt;</code>)</td>
-<td>No</td>
 <td>Yes</td>
-<td>Local runner</td>
+<td>Yes</td>
+<td>Cloud to review or compare deployments in Foundry. Local for fast feedback</td>
 </tr>
 </tbody>
 </table>
 <p>For prompt-agent CI pipelines that need a merge or deploy gate, prefer cloud
 eval. Foundry executes the managed evaluation and AgentOps enforces thresholds,
 baselines, Doctor readiness, and release evidence.</p>
+<h2 id="evaluate-a-model-deployment-in-foundry-cloud">Evaluate a model deployment in Foundry cloud<a class="headerlink" href="#evaluate-a-model-deployment-in-foundry-cloud" title="Permanent link">&para;</a></h2>
+<p>Use this path when you want Foundry to call a model deployment directly and
+score its answers, with no agent in between. A common case is comparing two
+deployed models on the same dataset and the same evaluators.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">model:gpt-4.1-mini</span><span class="w">        </span><span class="c1"># the model deployment under test</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="nt">dataset</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">.agentops/data/smoke.jsonl</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="nt">execution</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cloud</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="c1"># project_endpoint: "https://&lt;resource&gt;.services.ai.azure.com/api/projects/&lt;project&gt;"</span>
+</code></pre></div>
+<p>AgentOps creates a native Foundry evaluation and run. The run uses the
+<code>azure_ai_target_completions</code> data source with this target:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="p">{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"azure_ai_model"</span><span class="p">,</span><span class="w"> </span><span class="nt">"model"</span><span class="p">:</span><span class="w"> </span><span class="s2">"gpt-4.1-mini"</span><span class="p">}</span>
+</code></pre></div>
+<p>Each row's <code>input</code> field becomes the user message through the
+<code>{{item.input}}</code> template. Foundry calls the deployment, then the evaluators
+score the generated answer through <code>{{sample.output_text}}</code>. Other columns
+such as <code>expected</code> and <code>context</code> map to evaluator inputs exactly as they do
+for agent targets. AgentOps does not send <code>sampling_params</code>, so the
+deployment's default sampling settings apply.</p>
+<p><strong>Target and judge are separate.</strong> The model under test comes from
+<code>agent: model:&lt;deployment&gt;</code>. The judge deployment that AI-assisted evaluators
+(coherence, fluency, similarity, and others) use to grade answers comes from
+<code>AZURE_OPENAI_DEPLOYMENT</code> or <code>AZURE_AI_MODEL_DEPLOYMENT_NAME</code>. The CLI prints
+both, and <code>cloud_evaluation.json</code> records them as <code>target</code> and
+<code>judge_deployment</code>. If the two are the same deployment, the CLI warns that the
+model grades its own answers.</p>
+<p><strong>Prerequisites</strong></p>
+<ul>
+<li>The model deployment exists in the Foundry project that
+  <code>AZURE_AI_FOUNDRY_PROJECT_ENDPOINT</code> (or <code>project_endpoint</code>) points to.</li>
+<li>A judge deployment is set in <code>AZURE_OPENAI_DEPLOYMENT</code> or
+  <code>AZURE_AI_MODEL_DEPLOYMENT_NAME</code> when the run uses AI-assisted evaluators.</li>
+<li>Every dataset row has a non-empty string <code>input</code> field. AgentOps checks
+  this before it submits the run.</li>
+<li>You are signed in (<code>az login</code>, managed identity, or a service principal)
+  with access to the project.</li>
+</ul>
+<p><strong>Costs.</strong> Foundry bills tokens for both deployments. The target deployment
+generates one answer per row, and the judge deployment runs once per row for
+each AI-assisted evaluator.</p>
+<p><strong>Compare two deployments.</strong> Run the same config twice with a different
+<code>agent: model:...</code> value each time. Keep the dataset, evaluators, and judge
+deployment the same so only the model under test changes. Use <code>--baseline</code> to
+diff the second run against the first.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">agentops</span> <span class="n">eval</span> <span class="n">run</span> <span class="p">-</span><span class="n">-output</span> <span class="p">.</span><span class="n">agentops</span><span class="p">/</span><span class="n">results</span><span class="p">/</span><span class="n">gpt</span><span class="p">-</span><span class="n">4</span><span class="p">.</span><span class="n">1-mini</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="c"># edit agentops.yaml: agent: model:gpt-4.1</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="n">agentops</span> <span class="n">eval</span> <span class="n">run</span> <span class="p">-</span><span class="n">-output</span> <span class="p">.</span><span class="n">agentops</span><span class="p">/</span><span class="n">results</span><span class="p">/</span><span class="n">gpt</span><span class="p">-</span><span class="n">4</span><span class="p">.</span><span class="n">1</span> <span class="p">-</span><span class="n">-baseline</span> <span class="p">.</span><span class="n">agentops</span><span class="p">/</span><span class="n">results</span><span class="p">/</span><span class="n">gpt</span><span class="p">-</span><span class="n">4</span><span class="p">.</span><span class="n">1-mini</span><span class="p">/</span><span class="n">results</span><span class="p">.</span><span class="n">json</span>
+</code></pre></div>
+<p><strong>Results.</strong> The CLI polls the run until it ends. A completed run writes
+<code>results.json</code>, <code>report.md</code>, and <code>cloud_evaluation.json</code>. The CLI prints the
+Foundry report URL when the service returns one. When it does not, the CLI
+prints <code>eval_id</code> and <code>run_id</code>, which are also saved in <code>cloud_evaluation.json</code>
+so you can find the run in the Foundry portal. A failed or canceled run is
+reported as a runtime error with exit code <code>1</code>, along with the status and the
+report URL or the IDs. AgentOps never imports local scores into a cloud run.</p>
+<p><strong>Limitations</strong></p>
+<ul>
+<li>Scores can differ from local model evaluation. Foundry hosts the evaluator
+  versions and prompts, and AgentOps does not control them.</li>
+<li>Latency is measured on the Foundry side, so <code>avg_latency_seconds</code> is not
+  reported and its threshold is skipped.</li>
+<li>Only built-in evaluators that map to Foundry <code>azure_ai_evaluator</code> criteria
+  run in the cloud. Custom evaluators are skipped with a warning.</li>
+<li>Plain HTTP/JSON endpoints still need <code>execution: local</code>.</li>
+</ul>
 <h2 id="delegating-to-azd">Delegating to azd<a class="headerlink" href="#delegating-to-azd" title="Permanent link">&para;</a></h2>
 <p><code>execution: azd</code> hands the evaluation to the Azure Developer CLI and keeps the
 AgentOps contract around it: normalized <code>results.json</code>, <code>report.md</code>, threshold
@@ -2380,8 +2471,8 @@ users actually ask. Export the traces you care about from the Foundry portal
 (<strong>Traces</strong>) or from Application Insights as a JSON or JSONL file. Then turn them
 into reviewable dataset rows with <code>agentops eval promote-traces</code>. The command
 reads local files only. It does not query Azure or Foundry.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>agentops<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>promote-traces<span class="w"> </span>--source<span class="w"> </span>traces.jsonl<span class="w">                      </span><span class="c1"># preview the candidate rows</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>agentops<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>promote-traces<span class="w"> </span>--source<span class="w"> </span>traces.jsonl<span class="w"> </span>--label-mode<span class="w"> </span>pending<span class="w"> </span>--apply
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>agentops<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>promote-traces<span class="w"> </span>--source<span class="w"> </span>traces.jsonl<span class="w">                      </span><span class="c1"># preview the candidate rows</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>agentops<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>promote-traces<span class="w"> </span>--source<span class="w"> </span>traces.jsonl<span class="w"> </span>--label-mode<span class="w"> </span>pending<span class="w"> </span>--apply
 </code></pre></div>
 <p>Without <code>--apply</code> the command only previews the candidates and touches nothing.
 With <code>--apply</code> it writes the dataset (by default
@@ -2453,49 +2544,49 @@ the few rows and one or two evaluators that must always pass.</p>
 fields your target needs. For the complete schema, every top-level field, and
 more examples, see <a href="../foundry-evaluation-sdk-built-in-evaluators/">Built-in Evaluators</a>
 for evaluator config and the tutorials for end-to-end setups.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="s">"https://api.example.com/chat"</span>
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="nt">dataset</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">.agentops/data/support.jsonl</span>
-<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>
-<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="nt">request_field</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">message</span>
-<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="nt">response_field</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">text</span>
-<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>
-<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="nt">thresholds</span><span class="p">:</span>
-<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="w">  </span><span class="nt">coherence</span><span class="p">:</span><span class="w"> </span><span class="s">"&gt;=3"</span>
-<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="w">  </span><span class="nt">avg_latency_seconds</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;=2"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="s">"https://api.example.com/chat"</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="nt">dataset</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">.agentops/data/support.jsonl</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="nt">request_field</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">message</span>
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="nt">response_field</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">text</span>
+<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>
+<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a><span class="nt">thresholds</span><span class="p">:</span>
+<a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a><span class="w">  </span><span class="nt">coherence</span><span class="p">:</span><span class="w"> </span><span class="s">"&gt;=3"</span>
+<a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a><span class="w">  </span><span class="nt">avg_latency_seconds</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;=2"</span>
 </code></pre></div>
 <h2 id="try-it">Try it<a class="headerlink" href="#try-it" title="Permanent link">&para;</a></h2>
 <p>Run these five commands in order to go from an empty repo to a gated result.</p>
 <ol>
 <li>
 <p>Bootstrap the workspace and a starter <code>agentops.yaml</code> with the init wizard.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>agentops<span class="w"> </span>init
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>agentops<span class="w"> </span>init
 </code></pre></div>
 </li>
 <li>
 <p>Inspect the repo and get an evaluator recommendation for your target and dataset.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>agentops<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>analyze
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>agentops<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>analyze
 </code></pre></div>
 </li>
 <li>
 <p>Write the recommended eval assets once the plan looks right.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>agentops<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>init
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>agentops<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>init
 </code></pre></div>
 </li>
 <li>
 <p>Send the dataset to the target, score the responses, and gate them against thresholds.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>agentops<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>run
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>agentops<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>run
 </code></pre></div>
 </li>
 <li>
 <p>Regenerate the human-readable report from the latest results.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>agentops<span class="w"> </span>report<span class="w"> </span>generate
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>agentops<span class="w"> </span>report<span class="w"> </span>generate
 </code></pre></div>
 </li>
 </ol>
 <h2 id="run-from-your-coding-agent">Run from your coding agent<a class="headerlink" href="#run-from-your-coding-agent" title="Permanent link">&para;</a></h2>
 <p>Install the AgentOps skills so your coding agent can run these steps for you.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>agentops<span class="w"> </span>skills<span class="w"> </span>install<span class="w"> </span>--platform<span class="w"> </span>copilot
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>agentops<span class="w"> </span>skills<span class="w"> </span>install<span class="w"> </span>--platform<span class="w"> </span>copilot
 </code></pre></div>
 <p>The skills that map to evaluation are:</p>
 <table>

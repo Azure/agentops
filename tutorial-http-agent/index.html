@@ -2323,9 +2323,10 @@ same gate locally from the orchestrator repo:</p>
 or CI runner, then uploads the finished metrics and row results to Classic
 Foundry Evaluations. It does not create a New Foundry server-side evaluation
 run. <code>execution: cloud</code> requires a target Foundry can resolve itself: a
-prompt agent (<code>name:version</code>) or a hosted agent endpoint whose URL contains
-<code>/agents/&lt;name&gt;/versions/&lt;version&gt;</code>. A generic HTTP endpoint like this one
-has neither, so it stays on the local runner with <code>publish: true</code>. Hosted and
+prompt agent (<code>name:version</code>), a hosted agent endpoint whose URL contains
+<code>/agents/&lt;name&gt;/versions/&lt;version&gt;</code>, or a model deployment
+(<code>model:&lt;deployment&gt;</code>). A generic HTTP endpoint like this one is none of
+those, so it stays on the local runner with <code>publish: true</code>. Hosted and
 prompt agents can also use <code>execution: azd</code> when you have an
 <code>azd ai agent eval</code> recipe.</p>
 </div>

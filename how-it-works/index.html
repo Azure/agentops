@@ -2503,7 +2503,7 @@ an actionable error.</p>
 <tr>
 <td><code>execution</code></td>
 <td>no</td>
-<td><code>local</code> (default) runs through AgentOps locally. <code>cloud</code> runs a Foundry prompt agent server-side through the OpenAI Evals API.</td>
+<td><code>local</code> (default) runs through AgentOps locally. <code>cloud</code> runs a Foundry prompt agent, a versioned hosted agent, or a <code>model:&lt;deployment&gt;</code> target server-side through the OpenAI Evals API.</td>
 </tr>
 <tr>
 <td><code>project_endpoint</code></td>
@@ -2766,9 +2766,9 @@ link.</p>
 </tr>
 <tr>
 <td><code>execution: cloud</code></td>
-<td>Foundry runs agent + evaluators server-side through the OpenAI Evals API</td>
-<td>New Foundry Evaluations panel; publish is implicit</td>
-<td>Foundry Prompt Agent (<code>name:version</code>) or Foundry Hosted Agent URL containing <code>/agents/&lt;name&gt;/versions/&lt;version&gt;</code></td>
+<td>Foundry runs the agent or model deployment and the evaluators server-side through the OpenAI Evals API</td>
+<td>New Foundry Evaluations panel. Publish is implicit</td>
+<td>Foundry Prompt Agent (<code>name:version</code>), Foundry Hosted Agent URL containing <code>/agents/&lt;name&gt;/versions/&lt;version&gt;</code>, or model deployment (<code>model:&lt;deployment&gt;</code>, sent as an <code>azure_ai_model</code> target)</td>
 </tr>
 </tbody>
 </table>
@@ -2788,7 +2788,9 @@ link.</p>
 <li>Judges are opaque (Foundry-managed); custom evaluators are skipped.</li>
 <li>The dataset is synced to Foundry Data/Datasets by default. Inline
   compatibility remains available and may show <code>eval-data-*</code> backing assets.</li>
-<li>Evaluator runs cost against your Azure OpenAI deployment.</li>
+<li>Evaluator runs cost against your Azure OpenAI deployment. Model targets
+  also bill the deployment under test, which is separate from the judge
+  deployment set in <code>AZURE_OPENAI_DEPLOYMENT</code>.</li>
 <li>Polling adds ~5 s × N to the total wall-clock time.</li>
 </ul>
 <p>For prompt-agent CI pipelines, AgentOps cloud eval is the default gate when the
