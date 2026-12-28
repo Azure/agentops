@@ -324,8 +324,8 @@ AgentOps creates a native Foundry evaluation and run. The run uses the
 ```
 
 Each row's `input` field becomes the user message through the
-`{{item.input}}` template. Foundry calls the deployment, then the evaluators
-score the generated answer through `{{sample.output_text}}`. Other columns
+{% raw %}`{{item.input}}`{% endraw %} template. Foundry calls the deployment, then the evaluators
+score the generated answer through {% raw %}`{{sample.output_text}}`{% endraw %}. Other columns
 such as `expected` and `context` map to evaluator inputs exactly as they do
 for agent targets. AgentOps does not send `sampling_params`, so the
 deployment's default sampling settings apply.
