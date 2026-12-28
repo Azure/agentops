@@ -2,15 +2,15 @@
 
 Use this tutorial when you want a Foundry-managed prompt agent referenced as
 `name:version`. You build a small Travel Agent in Foundry, then use AgentOps to
-add a PR gate that catches regressions before merge, a dev deploy, Doctor
-evidence, and Cockpit.
+add a PR gate that catches regressions before merge, a dev deploy, and Doctor
+evidence.
 
 You will do four things:
 
 1. **Evaluate** a prompt agent while you experiment in sandbox.
 2. **Ship** the prompt through GitHub so the same reviewed file deploys to dev.
 3. **Monitor** the dev run with traces, telemetry, and Doctor findings.
-4. **Operate** with release evidence, thresholds, and a Cockpit summary.
+4. **Operate** with release evidence, thresholds, and the Doctor report.
 
 ```mermaid
 flowchart LR
@@ -91,7 +91,7 @@ Then install AgentOps and confirm the CLI:
 
 ```powershell
 python -m pip install -U pip
-python -m pip install "agentops-accelerator[cockpit]"
+python -m pip install agentops-accelerator
 agentops --version
 ```
 
@@ -1270,34 +1270,6 @@ promoting. To relax them for a demo, raise
     `.agentops/release/latest/evidence.json`; the controls still run in their
     owning tools.
 
-## 20. Open Cockpit
-
-```powershell
-agentops cockpit --workspace .
-```
-
-Cockpit starts a read-only local server at `http://127.0.0.1:8090` (Ctrl+C to
-stop). It reflects the active azd environment (`sandbox`). To inspect dev, stop
-Cockpit, set `defaultEnvironment: dev` in `.azure/config.json` (or export
-`AZURE_ENV_NAME=dev`), and rerun.
-
-Read the page top to bottom and confirm each card:
-
-| Section | What to confirm |
-|---|---|
-| **Foundry connection** | Project `travel-agent-sandbox`, tenant resolved, Agent `travel-agent:2`. |
-| **Observability readiness** | Trace setup and sampling status from the latest Doctor analysis. |
-| **AgentOps Doctor** | The same rollup as step 19: 2 critical plus warnings. |
-| **Local eval history** | Your step 19 `agentops eval run` as the latest entry. |
-| **Quality metrics** | coherence, fluency, similarity, response_completeness trend cards. |
-| **Production telemetry** | App Insights p95 (~11.7s) and error rate (~12%), the source of the two criticals. |
-| **CI/CD Pipelines** | The `pr` and `dev` workflows; qa, prod, and scheduled absent (expected). |
-| **Next actions** | The prioritized backlog Cockpit derives from open findings. |
-
-Cockpit runs no checks and mutates nothing; it renders the `results.json`, Doctor
-report, and evidence pack you already produced, and links out to Foundry and
-Azure Monitor for live runtime data.
-
 ## What you walk away knowing
 
 You built a complete prompt-agent release loop and now understand:
@@ -1306,7 +1278,7 @@ You built a complete prompt-agent release loop and now understand:
 - Why AgentOps identifies a release by its `prompt_sha256` and `git_sha`, not by per-project Foundry version numbers.
 - How the PR gate stages a candidate in sandbox, runs a conversation-aware eval, and blocks on eval thresholds or Doctor criticals.
 - How a regression is caught at PR time by two independent gates, and how the fix flows straight back through deploy.
-- How traces become continuous-evaluation datasets, and how Doctor, the evidence pack, and Cockpit turn signals into a ship or no-ship call.
+- How traces become continuous-evaluation datasets, and how Doctor and the evidence pack turn signals into a ship or no-ship call.
 
 What you built: two Foundry projects, a source-controlled prompt with a rubric and
 multi-turn dataset, generated PR and dev deploy workflows on GitHub Actions with
@@ -1324,5 +1296,5 @@ OIDC, and release evidence you can attach to any PR.
 
 | Repository / skill | Used for |
 |---|---|
-| `Azure/agentops` | CLI, workflows, PR gate, Doctor, Cockpit. |
+| `Azure/agentops` | CLI, workflows, PR gate, Doctor. |
 | `microsoft-foundry` skill (optional) | Guides Foundry project creation in Copilot Chat. Portal fallback included. |

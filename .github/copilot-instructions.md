@@ -1,8 +1,8 @@
 # Copilot Instructions for AgentOps
 
-AgentOps Toolkit is a Python 3.11+ CLI, local Cockpit, and coding-agent skill
-set that helps teams answer two release questions for Microsoft Foundry agents:
-can we ship it, and where is the proof? Foundry runs the agent. AgentOps proves
+AgentOps Toolkit is a Python 3.11+ CLI and coding-agent skill set that helps
+teams answer two release questions for Microsoft Foundry agents: can we ship
+it, and where is the proof? Foundry runs the agent. AgentOps proves
 the release is ready with eval gates, Doctor readiness, CI/CD, release evidence,
 and trace-driven regression loops.
 
@@ -27,10 +27,9 @@ Read these first for detailed architecture and product context:
 - `agentops workflow analyze [--dir PATH] [--format text|markdown|json] [--out PATH]`
 - `agentops workflow generate [--force] [--dir PATH] [--kinds pr,dev,qa,prod,watchdog] [--platform github|azure-devops] [--deploy-mode auto|placeholder|azd|prompt-agent] [--doctor-gate critical|warning|none]`
 - `agentops skills install [--platform copilot|claude] [--from SOURCE] [--prompt] [--force] [--dir PATH]`
-- `agentops mcp serve`
+- `agentops mcp serve` (experimental)
 - `agentops doctor [--workspace PATH] [--config PATH] [--out PATH] [--lookback-days N] [--severity-fail SEVERITY] [--evidence-pack] [--evidence-out PATH]`
 - `agentops doctor explain [--no-pager] [--format text|markdown|html] [--out PATH] [--open]`
-- `agentops cockpit [--host HOST] [--port PORT] [--workspace PATH] [--no-preflight]`
 
 Do not add commands or flags unless the product discussion explicitly calls for
 them. Keep `--help` terse and put long-form manual content under `explain`.
@@ -65,12 +64,12 @@ Where to put common changes:
   red teaming, datasets, and operations.
 - Use AgentOps for repo-controlled release readiness: eval config, CI gates,
   normalized artifacts, Doctor diagnostics, release evidence,
-  trace-to-dataset promotion, and Cockpit links to Foundry/Azure Monitor.
+  and trace-to-dataset promotion.
 - `agentops doctor --evidence-pack` is a readiness projection over existing
   signals; do not create a second exit-code contract.
 - Trace promotion is review-first. `self-similarity` labels support drift
   detection, not human-verified correctness.
-- Doctor and Cockpit stay read-only; data promotion belongs in services/CLI.
+- Doctor stays read-only. Data promotion belongs in services/CLI.
 
 ## Exit codes
 

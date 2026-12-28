@@ -396,59 +396,25 @@ fine while retrieval is broken.
 ## Import production traces into a dataset
 
 Real traffic is the best source of eval cases, because it contains the questions
-users actually ask. `telemetry_imports` declares a named import that reads
-Azure Monitor telemetry and writes an AgentOps JSONL dataset. AgentOps generates
-the KQL, so you never pass raw query text.
-
-```yaml
-version: 1
-agent: support-agent:3
-dataset: .agentops/data/prod-candidates.jsonl
-
-telemetry_imports:
-  - name: prod-candidates
-    source: azure-monitor
-    target: application-insights
-    resource_id: /subscriptions/<sub>/resourceGroups/<rg>/providers/microsoft.insights/components/<ai>
-    time_range:
-      lookback_days: 7
-    filters:
-      agent: support-agent
-    fields:
-      input: customDimensions.prompt
-      response: customDimensions.completion
-    privacy:
-      redact_fields: [authorization, api_key, token, password, secret]
-      max_field_length: 4000
-    output:
-      path: .agentops/data/prod-candidates.jsonl
-      label_mode: pending
-    max_rows: 200
-```
-
-Point `target` at `application-insights` (needs `resource_id`,
-`application_id`, or `connection_string`) or `log-analytics` (needs
-`workspace_id`). Use either `lookback_days` (1 to 90) or an explicit
-`from`/`to` pair, never both.
-
-`fields` overrides the auto-detection for a column. AgentOps already probes the
-common shapes (`input`, `prompt`, `customDimensions.prompt`, and so on), so set
-it only when your telemetry uses a name AgentOps cannot infer.
-
-Then work the import in three steps, so nothing lands in your dataset unseen:
+users actually ask. Export the traces you care about from the Foundry portal
+(**Traces**) or from Application Insights as a JSON or JSONL file. Then turn them
+into reviewable dataset rows with `agentops eval promote-traces`. The command
+reads local files only. It does not query Azure or Foundry.
 
 ```bash
-agentops telemetry validate prod-candidates        # check config and connectivity
-agentops telemetry preview prod-candidates         # show the generated KQL and sample rows
-agentops telemetry import prod-candidates --apply  # write the JSONL dataset and manifest
+agentops eval promote-traces --source traces.jsonl                      # preview the candidate rows
+agentops eval promote-traces --source traces.jsonl --label-mode pending --apply
 ```
 
-`agentops telemetry import` is a dry run without `--apply`. It prints what it
-would write and touches nothing, which makes it safe to run on a shared machine.
+Without `--apply` the command only previews the candidates and touches nothing.
+With `--apply` it writes the dataset (by default
+`.agentops/data/trace-regression.jsonl`) plus a `trace-regression-manifest.json`
+beside it, so Doctor and the evidence pack can show trace-to-dataset readiness.
+Use `--max-rows` to start small.
 
 ### Choose a label mode
 
-`output.label_mode` decides what goes into the `expected` column, and it changes
+`--label-mode` decides what goes into the `expected` column, and it changes
 what the resulting dataset can be used for.
 
 | Mode | `expected` is set to | Use it for |
@@ -461,21 +427,13 @@ change?", not "was the answer correct?". If production was already wrong, the
 eval will happily certify the wrong answer. Use `pending` and fill the rows in
 before you make the dataset a blocking gate.
 
-Every imported row carries a `telemetry` block (trace ID, turn ID, timestamp,
-source, target, and the import name) so you can jump from a failing eval row
-back to the original production trace in Foundry or App Insights.
-
 ### Safety notes
 
 - Do not treat production output as ground truth without review.
-- Do not import payloads that contain personal or regulated data. `privacy.redact_fields`
-  redacts on field-name fragments only, so it will not catch secrets embedded in
-  free text. Read the `preview` output before you run with `--apply`.
-- `privacy.include_raw` is `false` by default. Leave it off unless you have a
-  specific reason, because it writes the untouched telemetry record.
+- Do not export payloads that contain personal or regulated data. Review the
+  preview output before you run with `--apply`.
 - Keep credentials in environment variables. `agentops.yaml` is committed.
-- `max_rows` caps the import (1 to 5000). Start small and inspect the result.
-- Imported rows carry `metadata.needs_review: true`. Clear that flag deliberately, not in bulk.
+- Promoted rows carry `metadata.needs_review: true`. Clear that flag deliberately, not in bulk.
 
 ## Mini-glossary
 The tutorials defer to these definitions, so they live here once.

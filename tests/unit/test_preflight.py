@@ -12,10 +12,8 @@ from agentops.services.preflight import (
     _check_azure_cli,
     _check_foundry_project,
     _check_workspace,
-    cockpit_doctor_guidance,
     format_report,
     run_preflight,
-    workspace_is_initialized,
 )
 from agentops.utils.foundry_discovery import _summarize_discovery_exception
 
@@ -213,46 +211,6 @@ def test_application_insights_warns_when_configured_foundry_lacks_appinsights(
     assert "APPLICATIONINSIGHTS_CONNECTION_STRING" in c.remediation
 
 
-def test_cockpit_doctor_guidance_suppressed_before_init(tmp_path: Path) -> None:
-    """Issue #452 AC2: before ``agentops init`` there is no ``.agentops/``
-    directory, so no Doctor guidance is printed."""
-    assert not workspace_is_initialized(tmp_path)
-    assert cockpit_doctor_guidance(tmp_path) is None
-
-
-def test_cockpit_doctor_guidance_when_initialized_without_findings(
-    tmp_path: Path,
-) -> None:
-    """Issue #452 AC3: initialized workspace with no Doctor history prints the
-    exact state-aware guidance line."""
-    (tmp_path / ".agentops").mkdir()
-    assert workspace_is_initialized(tmp_path)
-    assert cockpit_doctor_guidance(tmp_path) == (
-        "Run agentops doctor to generate readiness findings, "
-        "then refresh Cockpit."
-    )
-
-
-def test_cockpit_doctor_guidance_suppressed_when_findings_exist(
-    tmp_path: Path,
-) -> None:
-    """Issue #452 AC4: once Doctor findings exist, no guidance is printed."""
-    history = tmp_path / ".agentops" / "agent" / "history.jsonl"
-    history.parent.mkdir(parents=True)
-    history.write_text('{"run": 1}\n', encoding="utf-8")
-    assert cockpit_doctor_guidance(tmp_path) is None
-
-
-def test_cockpit_doctor_guidance_prints_when_history_is_empty(
-    tmp_path: Path,
-) -> None:
-    """An empty history file is not a finding — guidance still prints."""
-    history = tmp_path / ".agentops" / "agent" / "history.jsonl"
-    history.parent.mkdir(parents=True)
-    history.write_text("", encoding="utf-8")
-    assert cockpit_doctor_guidance(tmp_path) is not None
-
-
 def test_foundry_discovery_auth_error_is_summarized() -> None:
     reason = _summarize_discovery_exception(
         RuntimeError(
@@ -319,7 +277,7 @@ def test_format_report_counts_app_insights_skip(monkeypatch, tmp_path: Path) -> 
             return _T()
 
     with mock.patch("azure.identity.DefaultAzureCredential", _FakeCred):
-        report = run_preflight(tmp_path, scope="cockpit")
+        report = run_preflight(tmp_path, scope="doctor")
     text = format_report(report, color=False)
     assert "skipped" in text
     assert "0 warning" not in text  # warning piece is omitted when count is 0

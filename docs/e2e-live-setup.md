@@ -105,12 +105,12 @@ az role assignment create \
   --scope "/subscriptions/$SUBSCRIPTION_ID/resourceGroups/$RG"
 
 # 3. Federated credential - bind the app to runs of e2e.yml on the
-#    feature/revamp-1.0 branch. Add another credential for `main` later.
+#    develop branch. Add another credential for `main` if you also run it there.
 cat > /tmp/fic.json <<EOF
 {
-  "name": "agentops-e2e-feature-revamp-1.0",
+  "name": "agentops-e2e-develop",
   "issuer": "https://token.actions.githubusercontent.com",
-  "subject": "repo:Azure/agentops:ref:refs/heads/feature/revamp-1.0",
+  "subject": "repo:Azure/agentops:ref:refs/heads/develop",
   "audiences": ["api://AzureADTokenExchange"]
 }
 EOF
@@ -181,23 +181,21 @@ The workflow is manual-only:
 
 ```bash
 # Default: run only the offline demo + unit tests.
-gh workflow run e2e.yml --ref feature/revamp-1.0
+gh workflow run e2e.yml --ref develop
 
 # All four live scenarios.
-gh workflow run e2e.yml --ref feature/revamp-1.0 -f scenarios=all
+gh workflow run e2e.yml --ref develop -f scenarios=all
 
 # Just one scenario (foundry-prompt | foundry-hosted | http-aca | model-direct).
-gh workflow run e2e.yml --ref feature/revamp-1.0 -f scenarios=http-aca
+gh workflow run e2e.yml --ref develop -f scenarios=http-aca
 
 # Keep the per-run ACA app around for debugging.
-gh workflow run e2e.yml --ref feature/revamp-1.0 \
+gh workflow run e2e.yml --ref develop \
   -f scenarios=http-aca -f keep_resources=true
 ```
 
-> The `Run workflow` button only renders on the repository's **default
-> branch**. While `e2e.yml` lives on `feature/revamp-1.0`, use the `gh`
-> CLI as shown above. Once PR #108 merges to `main`, the button will
-> appear in the Actions tab.
+> You can also start the workflow from the **Run workflow** button in the
+> Actions tab. Pick the branch to run against in the button menu.
 
 ---
 

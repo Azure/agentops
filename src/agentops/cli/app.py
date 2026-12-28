@@ -40,7 +40,7 @@ report_app = typer.Typer(help="Reporting commands.")
 workflow_app = typer.Typer(help="CI/CD workflow commands.")
 skills_app = typer.Typer(help="Coding agent skills management.")
 prompt_app = typer.Typer(help="Foundry prompt-agent source control commands.")
-mcp_app = typer.Typer(help="MCP (Model Context Protocol) server commands.")
+mcp_app = typer.Typer(help="MCP (Model Context Protocol) server commands (experimental).")
 doctor_app = typer.Typer(
     help=(
         "Diagnose MLOps / security / responsible-AI gaps in this workspace. "
@@ -73,11 +73,6 @@ redteam_app = typer.Typer(
         "for the manual."
     )
 )
-cockpit_app = typer.Typer(
-    help="Open the read-only local Cockpit.",
-    invoke_without_command=True,
-    no_args_is_help=False,
-)
 app.add_typer(eval_app, name="eval")
 app.add_typer(report_app, name="report")
 app.add_typer(workflow_app, name="workflow")
@@ -88,7 +83,6 @@ app.add_typer(doctor_app, name="doctor")
 app.add_typer(init_app, name="init")
 app.add_typer(assert_app, name="assert")
 app.add_typer(redteam_app, name="redteam")
-app.add_typer(cockpit_app, name="cockpit")
 
 log = get_logger(__name__)
 DEFAULT_REPORT_INPUT = Path(".agentops/results/latest/results.json")
@@ -484,14 +478,13 @@ EXPLAIN_PAGES: dict[tuple[str, ...], ExplainPage] = {
             "agentops explain [COMMAND...] [--format text|markdown|html] [--out PATH] [--open]",
         ),
         summary=(
-            "AgentOps Toolkit — a CLI, local Cockpit, and agent skills "
+            "AgentOps Accelerator — a CLI and agent skills "
             "that help teams answer two release questions for Microsoft "
             "Foundry agents: can we ship it, and where is the proof?",
             "The CLI runs reproducible release gates for agents and models, "
             "writes stable artifacts, regenerates reports, and installs "
-            "AgentOps skills into GitHub Copilot or Claude Code. The Cockpit "
-            "brings your project, Foundry, and Azure Monitor together in a "
-            "local browser view. Doctor adds readiness analysis grouped by "
+            "AgentOps skills into GitHub Copilot or Claude Code. Doctor adds "
+            "readiness analysis grouped by "
             "the Microsoft AI Well-Architected Framework.",
             "Foundry runs the agent. AgentOps proves the release is ready: "
             "CLI configuration, CI gates, normalized artifacts, Doctor "
@@ -505,11 +498,10 @@ EXPLAIN_PAGES: dict[tuple[str, ...], ExplainPage] = {
             "`init` creates a reproducible workspace layout: config, starter data, local env values, and result folders.",
             "`eval run` executes local or Foundry-backed evaluation workflows and writes stable `results.json` plus `report.md` artifacts.",
             "`doctor` collects local history, workspace configuration, Foundry control-plane metadata, Azure telemetry, and Azure resource posture, then emits actionable readiness findings grouped by WAF-AI pillar.",
-            "`cockpit` opens a local browser cockpit: Foundry connection, one-click links to Foundry Monitor, Evaluations, Traces, Red Teaming, and App Insights, an observability readiness checklist, Doctor findings, local eval history, and recommended next actions.",
             "`workflow analyze`, `workflow generate`, `skills install`, `report generate`, and `mcp serve` wire the same workflow into CI, coding agents, reports, and MCP clients.",
         ),
         inputs=(
-            "Command path after `explain`, for example `eval run`, `doctor`, or `cockpit`.",
+            "Command path after `explain`, for example `eval run` or `doctor`.",
             "`--format text|markdown|html` to choose terminal text, README-style Markdown, or printable HTML.",
             "`--out PATH` to write the selected format to disk.",
             "`--open` to generate a temporary HTML page and open it in the default browser.",
@@ -523,9 +515,9 @@ EXPLAIN_PAGES: dict[tuple[str, ...], ExplainPage] = {
             "agentops --help",
             "agentops explain",
             "agentops explain eval run --open",
-            "agentops explain cockpit --format markdown --out cockpit.md",
+            "agentops explain doctor --format markdown --out doctor.md",
         ),
-        children=("init", "eval", "report", "workflow", "skills", "prompt", "mcp", "doctor", "cockpit", "assert", "redteam"),
+        children=("init", "eval", "report", "workflow", "skills", "prompt", "mcp", "doctor", "assert", "redteam"),
     ),
     ("init",): ExplainPage(
         title="Initialize workspace and configure endpoints",
@@ -549,7 +541,7 @@ EXPLAIN_PAGES: dict[tuple[str, ...], ExplainPage] = {
             "(2) Foundry hosted agent URL, (3) model deployment "
             "`model:<deployment>`, (4) external HTTP agent URL, or "
             "(5) configure later / project observability only. Choice 5 writes "
-            "no `agent` key at all: Doctor and Cockpit work fully "
+            "no `agent` key at all: Doctor works fully "
             "against just the Foundry project, and agent-dependent checks are "
             "reported as not-applicable rather than failing. No placeholder "
             "target is ever written.",
@@ -619,7 +611,6 @@ EXPLAIN_PAGES: dict[tuple[str, ...], ExplainPage] = {
         see_also=(
             "agentops explain eval run",
             "agentops explain doctor",
-            "agentops explain cockpit",
             "agentops explain skills install",
         ),
     ),
@@ -738,13 +729,13 @@ EXPLAIN_PAGES: dict[tuple[str, ...], ExplainPage] = {
             "Resolves the target backend and dataset from the config.",
             "Runs evaluation rows, collects metric scores, and applies thresholds.",
             "Writes outputs to a timestamped `.agentops/results/<timestamp>/` folder unless `--output` is set.",
-            "Mirrors the run to `.agentops/results/latest/` for reports, cockpit, and Doctor history.",
+            "Mirrors the run to `.agentops/results/latest/` for reports and Doctor history.",
             "Returns exit code `0` when all thresholds pass, `2` when a threshold fails, or `1` for runtime or configuration errors — so CI pipelines can gate on the result.",
         ),
         inputs=("`agentops.yaml`", "Dataset rows referenced by the config", "Optional baseline `results.json`"),
         outputs=("`results.json`", "`report.md`", "Optional latest mirror under `.agentops/results/latest/`"),
         examples=("agentops eval run", "agentops eval run -c agentops.yaml -o .agentops/results/manual"),
-        see_also=("agentops explain report generate", "agentops explain cockpit"),
+        see_also=("agentops explain report generate", "agentops explain doctor"),
     ),
     ("eval", "promote-traces"): ExplainPage(
         title="Promote traces into dataset candidates",
@@ -821,7 +812,7 @@ EXPLAIN_PAGES: dict[tuple[str, ...], ExplainPage] = {
             "agentops workflow analyze --format markdown --out agentops-workflow-plan.md",
             "agentops workflow analyze --format json",
         ),
-        see_also=("agentops explain workflow generate", "agentops explain doctor", "agentops explain cockpit"),
+        see_also=("agentops explain workflow generate", "agentops explain doctor"),
     ),
     ("workflow", "generate"): ExplainPage(
         title="Generate CI/CD workflows",
@@ -885,6 +876,7 @@ EXPLAIN_PAGES: dict[tuple[str, ...], ExplainPage] = {
         summary=(
             "Starts the AgentOps MCP server on stdio so an MCP client can call AgentOps tools directly.",
             "This is intended for coding-agent integrations, not for an HTTP browser workflow.",
+            "Experimental: tool names and arguments can change in any release. See docs/stability.md.",
         ),
         how_it_works=(
             "Imports the optional MCP server package.",
@@ -902,41 +894,7 @@ EXPLAIN_PAGES: dict[tuple[str, ...], ExplainPage] = {
             "Runs the local diagnostic analyzer for AgentOps workspaces, Foundry, Azure telemetry, and WAF-AI gaps.",
             "With `--evidence-pack`, Doctor also writes a production-readiness evidence pack that summarizes eval, workflow, Foundry, monitoring, AI Landing Zone, and trace-regression signals for release review.",
         ),
-        see_also=("agentops doctor explain", "agentops explain cockpit"),
-    ),
-    ("cockpit",): ExplainPage(
-        title="AgentOps Cockpit",
-        command="agentops cockpit",
-        synopsis=("agentops cockpit [--host HOST] [--port PORT] [--workspace PATH] [--no-preflight]", "agentops cockpit explain"),
-        summary=(
-            "The local browser Cockpit. Shows the Foundry connection, "
-            "one-click jumps to Monitor, Evaluations, Traces, Red Teaming, "
-            "and App Insights, an observability readiness checklist, Doctor "
-            "findings, local eval history, and the next things to do.",
-            "It brings your project, Foundry, and Azure Monitor into one "
-            "view — so you can see what's wired up, what's missing, and "
-            "where to click when you need to dig deeper.",
-            "The command is read-only and runs only on the local machine.",
-        ),
-        how_it_works=(
-            "Runs pre-flight checks unless `--no-preflight` is used.",
-            "Reads eval results, Doctor history, reports, workflows, and telemetry metadata.",
-            "Resolves Foundry, App Insights, tenant, and RBAC context when configured.",
-            "Renders focused sections: connection, launchpad, observability, Doctor, eval gates, quality gates, production signal, CI/CD, and next actions.",
-            "Starts a localhost Uvicorn server and opens a browser tab.",
-        ),
-        inputs=(
-            "`.agentops/results/` evaluation history and latest report",
-            "`.agentops/agent/history.jsonl` Doctor history",
-            "GitHub Actions or Azure DevOps workflow files when present",
-            "`AZURE_AI_FOUNDRY_PROJECT_ENDPOINT` and Application Insights connection metadata when configured",
-        ),
-        outputs=(
-            "Local web server, default `http://127.0.0.1:8090`",
-            "Cockpit page with connection, launchpad, readiness, Doctor, eval, telemetry, CI/CD, and next actions",
-        ),
-        examples=("agentops cockpit", "agentops cockpit --port 8091", "agentops cockpit --no-preflight", "agentops cockpit explain"),
-        see_also=("agentops explain doctor", "agentops explain eval run", "agentops explain workflow generate"),
+        see_also=("agentops doctor explain", "agentops explain eval run"),
     ),
     ("assert",): ExplainPage(
         title="ASSERT runner",
@@ -1923,7 +1881,6 @@ def cmd_init(
     typer.echo(f"  {_cli_command('agentops eval analyze')}    # inspect eval setup before running")
     typer.echo(f"  {_cli_command('agentops doctor')}          # validate the workspace")
     typer.echo(f"  {_cli_command('agentops eval run')}        # run a configured evaluation")
-    typer.echo(f"  {_cli_command('agentops cockpit')}         # open the local cockpit")
     typer.echo(f"  {_cli_command('agentops skills install')}  # install coding agent skills")
 
 
@@ -3819,7 +3776,7 @@ def cmd_prompt_pull(
 def cmd_mcp_serve(
     explain: Annotated[str | None, typer.Argument(hidden=True)] = None,
 ) -> None:
-    """Start the AgentOps MCP server on stdio.
+    """Start the AgentOps MCP server on stdio (experimental).
 
     Exposes the AgentOps workflow (init, eval run, report show, results
     summary, dataset add, list runs, workflow init) as MCP tools so that
@@ -3846,7 +3803,7 @@ def cmd_mcp_serve(
 
 
 # ---------------------------------------------------------------------------
-# Doctor / cockpit config helpers
+# Doctor config helpers
 # ---------------------------------------------------------------------------
 
 
@@ -3855,133 +3812,6 @@ def _resolve_agent_config_path(workspace: Path, explicit: Path | None) -> Path |
         return explicit
     candidate = workspace / ".agentops" / "agent.yaml"
     return candidate if candidate.exists() else None
-
-
-def _port_in_use(host: str, port: int) -> bool:
-    """Return True when ``(host, port)`` is already accepting connections."""
-    import socket
-
-    try:
-        with socket.create_connection((host, port), timeout=0.5):
-            return True
-    except OSError:
-        return False
-
-
-def _existing_agentops_cockpit(host: str, port: int) -> bool:
-    """Heuristic: hit ``/healthz`` and verify it looks like our cockpit.
-
-    The cockpit exposes ``GET /healthz`` returning ``{"status": "ok"}``.
-    Any non-200 / non-matching body means a different process owns the
-    port and we should not assume it's safe to point the browser at it.
-    """
-    import json
-    from urllib import error, request
-
-    try:
-        req = request.Request(
-            f"http://{host}:{port}/healthz",
-            headers={"Accept": "application/json"},
-        )
-        with request.urlopen(req, timeout=1.0) as resp:  # noqa: S310
-            if resp.status != 200:
-                return False
-            body = resp.read(256)
-        parsed = json.loads(body)
-        return isinstance(parsed, dict) and parsed.get("status") == "ok"
-    except (error.URLError, ValueError, OSError, TimeoutError):
-        return False
-
-
-def _summarize_cockpit_connection(workspace: Path) -> list[tuple[str, str]]:
-    """Return label/value pairs describing where the cockpit is pointed.
-
-    Surfaces the resolved Foundry project endpoint and agent identifier so
-    the operator knows which project they are analyzing before the browser
-    opens.
-
-    Best-effort: any read failure (missing file, malformed YAML, no env
-    var) yields a "not configured" line with a single concrete next step
-    instead of raising.
-    """
-
-    project_endpoint: str | None = None
-    agent_id: str | None = None
-
-    def _read_yaml(path: Path) -> dict:
-        try:
-            import yaml  # type: ignore[import-not-found]
-
-            data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-        except Exception:  # noqa: BLE001
-            return {}
-        return data if isinstance(data, dict) else {}
-
-    # 1) Flat schema: agentops.yaml at the project root (1.0 layout) or
-    # the legacy location under .agentops/.
-    candidates = [workspace / "agentops.yaml", workspace / ".agentops" / "agentops.yaml"]
-    for path in candidates:
-        if not path.exists():
-            continue
-        data = _read_yaml(path)
-        if not data:
-            continue
-        if not agent_id:
-            value = data.get("agent")
-            if isinstance(value, str) and value.strip():
-                agent_id = value.strip()
-        if not project_endpoint:
-            value = data.get("project_endpoint")
-            if isinstance(value, str) and value.strip():
-                project_endpoint = value.strip()
-        if agent_id and project_endpoint:
-            break
-
-    # 2) Layered schema: .agentops/run.yaml or run.yaml at the root.
-    if not agent_id or not project_endpoint:
-        for path in (workspace / ".agentops" / "run.yaml", workspace / "run.yaml"):
-            if not path.exists():
-                continue
-            data = _read_yaml(path)
-            target = data.get("target") if isinstance(data, dict) else None
-            endpoint = (target or {}).get("endpoint") if isinstance(target, dict) else None
-            if isinstance(endpoint, dict):
-                if not agent_id:
-                    value = endpoint.get("agent_id")
-                    if isinstance(value, str) and value.strip():
-                        agent_id = value.strip()
-                if not project_endpoint:
-                    value = endpoint.get("project_endpoint")
-                    if isinstance(value, str) and value.strip():
-                        project_endpoint = value.strip()
-            if agent_id and project_endpoint:
-                break
-
-    # 3) Env-var fallback for the project endpoint.
-    if not project_endpoint:
-        env_value = os.environ.get("AZURE_AI_FOUNDRY_PROJECT_ENDPOINT")
-        if env_value and env_value.strip():
-            project_endpoint = env_value.strip()
-
-    rows: list[tuple[str, str]] = []
-
-    if project_endpoint:
-        rows.append(("Foundry project", project_endpoint))
-    else:
-        rows.append(
-            (
-                "Foundry project",
-                "not configured — set AZURE_AI_FOUNDRY_PROJECT_ENDPOINT or "
-                "`project_endpoint` in agentops.yaml",
-            )
-        )
-
-    if agent_id:
-        rows.append(("agent", agent_id))
-    else:
-        rows.append(("agent", "not configured — set `agent` in agentops.yaml"))
-
-    return rows
 
 
 @doctor_app.callback(invoke_without_command=True)
@@ -4443,7 +4273,6 @@ def _build_doctor_explain_text(
         "foundry_control",
         "azure_monitor",
         "azure_resources",
-        "judge_model",
         "graph",
     ]
     lines: list[str] = _manual_banner(
@@ -4475,7 +4304,7 @@ def _build_doctor_explain_text(
             "Doctor is the local readiness analyzer in AgentOps. It "
             "collects the sources you've configured — workspace files, "
             "Foundry control plane, Azure telemetry, Azure resources — "
-            "runs deterministic and optional LLM-judged checks, groups "
+            "runs deterministic checks, groups "
             "findings by Microsoft AI Well-Architected Framework pillars, "
             "writes a Markdown report, and returns CI-friendly exit codes "
             "so quality gates fail fast.",
@@ -4538,10 +4367,10 @@ def _build_doctor_explain_text(
                 "3. ",
                 "Collect enabled sources: local files, eval history, Foundry, Azure Monitor, ARM resources.",
             ),
-            *_manual_item_lines("4. ", "Run Doctor checks and optional LLM-judged rules."),
+            *_manual_item_lines("4. ", "Run Doctor checks."),
             *_manual_item_lines("5. ", "Sort findings by severity and WAF-AI pillar."),
             *_manual_item_lines("6. ", "Write `.agentops/agent/report.md` (or `--out <path>`)."),
-            *_manual_item_lines("7. ", "Append analysis history for cockpit / trend views."),
+            *_manual_item_lines("7. ", "Append analysis history for trend views."),
             *_manual_item_lines("8. ", "Exit with 0, 1, or 2."),
         ]
     )
@@ -4554,7 +4383,7 @@ def _build_doctor_explain_text(
             "  reliability             Error rates, failed runs, rate limits, missing telemetry.",
             "  operational_excellence  CI hygiene, config drift, stale tasks, spec conformance.",
             "  security                Azure AI account auth, identity, and diagnostics posture.",
-            "  responsible_ai          Content safety, prompt guardrails, dataset risk, continuous eval.",
+            "  responsible_ai          Content safety and continuous eval.",
         ]
     )
 
@@ -4579,12 +4408,10 @@ def _build_doctor_explain_text(
     lines.extend(
         _manual_paragraphs(
             "This is the catalog of findings Doctor can emit. Each entry "
-            "shows the finding id, whether it is LLM-judged or source-based, "
-            "the short purpose, required sources, and a public reference URL.",
-            "`[LLM Judge]` means the check calls the configured judge model "
-            "(opt-in and may use tokens). `[Source-based]` means no judge "
-            "model is called; Doctor evaluates local files, eval history, "
-            "Foundry, App Insights, or Azure resource metadata.",
+            "shows the finding id, the short purpose, required sources, and "
+            "a public reference URL. Every check is source-based: Doctor "
+            "evaluates local files, eval history, Foundry, App Insights, or "
+            "Azure resource metadata and never calls a judge model.",
         )
     )
     for category in category_order:
@@ -4602,17 +4429,10 @@ def _build_doctor_explain_text(
                 source_labels.get(source, source) for source in spec.requires
             )
             severities = ", ".join(severity.value for severity in spec.severities)
-            if spec.is_llm_judged:
-                mode_badge = style("[LLM Judge]", "bold", "magenta")
-                mode_text = "LLM Judge (opt-in; uses configured judge model)"
-            else:
-                mode_badge = style("[Source-based]", "dim")
-                mode_text = "Source-based (no judge model call)"
             lines.append("")
-            lines.append(f"    - {mode_badge} {spec.id}")
+            lines.append(f"    - {spec.id}")
             lines.extend(_manual_paragraphs(spec.title, indent="        "))
             lines.extend(_manual_paragraphs(spec.summary, indent="        "))
-            lines.append(f"        mode: {mode_text}")
             lines.append(f"        severity: {severities}")
             if requires:
                 lines.extend(_manual_paragraphs(f"requires: {requires}", indent="        "))
@@ -4668,7 +4488,6 @@ def _build_doctor_explain_markdown(
         "foundry_control",
         "azure_monitor",
         "azure_resources",
-        "judge_model",
         "graph",
     ]
     lines: list[str] = [
@@ -4687,7 +4506,7 @@ def _build_doctor_explain_markdown(
         "",
         "## DESCRIPTION",
         "",
-        "Doctor is the local diagnostic analyzer for AgentOps workspaces. It collects configured sources, runs deterministic and optional LLM-judged checks, groups findings by Microsoft WAF-AI pillars, writes a Markdown report, and returns CI-friendly exit codes.",
+        "Doctor is the local diagnostic analyzer for AgentOps workspaces. It collects configured sources, runs deterministic checks, groups findings by Microsoft WAF-AI pillars, writes a Markdown report, and returns CI-friendly exit codes.",
         "",
         "Use `agentops doctor --help` for terse syntax and options. Use `agentops doctor explain` for the terminal manual, `--format markdown --out doctor.md` for a document, or `--open` for a browser-friendly copy you can print.",
         "",
@@ -4727,10 +4546,10 @@ def _build_doctor_explain_markdown(
             "1. Resolve `.agentops/agent.yaml`.",
             "2. Run pre-flight checks unless `--no-preflight` is used.",
             "3. Collect enabled sources: local files, eval history, Foundry, Azure Monitor, ARM resources.",
-            "4. Run Doctor checks and optional LLM-judged rules.",
+            "4. Run Doctor checks.",
             "5. Sort findings by severity and WAF-AI pillar.",
             "6. Write `.agentops/agent/report.md` or `--out <path>`.",
-            "7. Append analysis history for cockpit / trend views.",
+            "7. Append analysis history for trend views.",
             "8. Exit with 0, 1, or 2.",
             "",
             "## CHECK CATEGORIES",
@@ -4742,7 +4561,7 @@ def _build_doctor_explain_markdown(
             "| `reliability` | Error rates, failed runs, rate limits, missing telemetry. |",
             "| `operational_excellence` | CI hygiene, config drift, stale tasks, spec conformance. |",
             "| `security` | Azure AI account auth, identity, and diagnostics posture. |",
-            "| `responsible_ai` | Content safety, prompt guardrails, dataset risk, continuous eval. |",
+            "| `responsible_ai` | Content safety and continuous eval. |",
             "",
             "## FINDING QUALITY BAR",
             "",
@@ -4752,9 +4571,7 @@ def _build_doctor_explain_markdown(
             "",
             "## CHECK CATALOG",
             "",
-            "This is the catalog of findings Doctor can emit. Each entry shows the finding id, whether it is LLM-judged or source-based, the short purpose, required sources, and a public reference URL.",
-            "",
-            "**Legend:** `LLM Judge` calls the configured judge model (opt-in and may use tokens). `Source-based` does not call a judge model; it evaluates local files, eval history, Foundry, App Insights, or Azure resource metadata.",
+            "This is the catalog of findings Doctor can emit. Each entry shows the finding id, the short purpose, required sources, and a public reference URL. Every check is source-based: Doctor evaluates local files, eval history, Foundry, App Insights, or Azure resource metadata and never calls a judge model.",
         ]
     )
 
@@ -4773,20 +4590,13 @@ def _build_doctor_explain_markdown(
             )
             severities = ", ".join(severity.value for severity in spec.severities)
             docs_url = reference_url_for(spec)
-            mode = (
-                "LLM Judge (opt-in; uses configured judge model)"
-                if spec.is_llm_judged
-                else "Source-based (no judge model call)"
-            )
             lines.extend(
                 [
-                    f"#### {'[LLM Judge] ' if spec.is_llm_judged else '[Source-based] '}`{spec.id}`",
+                    f"#### `{spec.id}`",
                     "",
                     spec.title,
                     "",
                     spec.summary,
-                    "",
-                    f"**Mode:** {mode}",
                     "",
                     f"**Severity:** {severities}",
                 ]
@@ -5733,236 +5543,6 @@ def _sources_enabled(config) -> list:
         if getattr(source, "enabled", True):
             enabled.append(name)
     return enabled
-
-
-@cockpit_app.command("explain")
-def cmd_cockpit_explain(
-    no_pager: Annotated[
-        bool, typer.Option("--no-pager", help="Print directly to stdout.")
-    ] = False,
-    fmt: Annotated[
-        str,
-        typer.Option(
-            "--format",
-            "-f",
-            help="Output format: text (default), markdown, or html.",
-        ),
-    ] = "text",
-    out: Annotated[
-        Optional[Path],
-        typer.Option("--out", "-o", help="Write the explanation to PATH."),
-    ] = None,
-    open_browser: Annotated[
-        bool,
-        typer.Option(
-            "--open",
-            help="When --format html, open the rendered file in the default browser.",
-        ),
-    ] = False,
-) -> None:
-    """Long-form manual for the local AgentOps Cockpit."""
-    _emit_registered_explain(
-        ("cockpit",),
-        no_pager=no_pager,
-        format_=fmt,
-        out=out,
-        open_browser=open_browser,
-    )
-
-
-@cockpit_app.callback(invoke_without_command=True)
-def cmd_cockpit(
-    ctx: typer.Context,
-    host: Annotated[
-        str, typer.Option("--host", help="Bind host (default: 127.0.0.1).")
-    ] = "127.0.0.1",
-    port: Annotated[
-        int, typer.Option("--port", help="Bind port (default: 8090).")
-    ] = 8090,
-    workspace: Annotated[
-        Path,
-        typer.Option(
-            "--workspace",
-            "-w",
-            help="Project root containing `.agentops/agent/history.jsonl`.",
-        ),
-    ] = Path("."),
-    no_preflight: Annotated[
-        bool,
-        typer.Option(
-            "--no-preflight",
-            help="Skip the pre-flight connectivity checks.",
-        ),
-    ] = False,
-) -> None:
-    """Open the local AgentOps cockpit."""
-    if ctx.invoked_subcommand is not None:
-        return
-
-    try:
-        import uvicorn
-    except ImportError as exc:
-        typer.echo(
-            f"{_cli_error('Error')}: cockpit requires the [cockpit] extra. "
-            "Run `pip install agentops-accelerator[cockpit]`.",
-            err=True,
-        )
-        raise typer.Exit(code=1) from exc
-
-    import threading
-    import time as _time
-    import webbrowser
-
-    from agentops.agent.cockpit import create_app as create_cockpit_app
-    from agentops.services.preflight import (
-        cockpit_doctor_guidance,
-        format_report,
-        run_preflight,
-    )
-
-    workspace = workspace.resolve()
-
-    if not no_preflight:
-        report = run_preflight(workspace, scope="cockpit")
-        typer.echo(format_report(report), err=True)
-        if report.has_failures:
-            typer.echo(
-                f"{_cli_error('Pre-flight failed')}. Resolve the issues above or re-run "
-                "with `--no-preflight` to bypass.",
-                err=True,
-            )
-            raise typer.Exit(code=1)
-
-    fastapi_app = create_cockpit_app(workspace=workspace)
-    url = f"http://{host}:{port}"
-
-    # Friendly port-conflict handling. Without this the user gets a raw
-    # uvicorn `[Errno 10048] only one usage of each socket address
-    # normally permitted` traceback when they accidentally run
-    # `agentops cockpit` twice. Probe the port: if an AgentOps
-    # cockpit is already serving on it, just open the browser and
-    # exit cleanly; otherwise tell the user how to pick a different port.
-    if _port_in_use(host, port):
-        if _existing_agentops_cockpit(host, port):
-            typer.echo(
-                f"{_cli_warn('AgentOps cockpit is already running')} on {_cli_path(url)} - "
-                "opening browser. Stop the existing cockpit "
-                "(Ctrl+C in its terminal) before starting a new one.",
-                err=True,
-            )
-            try:
-                webbrowser.open(url)
-            except Exception:  # noqa: BLE001 - best effort
-                pass
-            raise typer.Exit(code=0)
-        typer.echo(
-            f"{_cli_error('Port')} {port} is already in use by another process. "
-            f"Pick a different port with `agentops cockpit --port <N>`.",
-            err=True,
-        )
-        raise typer.Exit(code=1)
-
-    typer.echo(f"{_cli_heading('AgentOps cockpit')} → {_cli_path(url)}")
-    connection_rows: list[tuple[str, str]] = [("workspace", str(workspace))]
-    connection_rows.extend(_summarize_cockpit_connection(workspace))
-    label_width = max(len(label) for label, _ in connection_rows)
-    for label, value in connection_rows:
-        padding = " " * (label_width - len(label))
-        typer.echo(f"{_cli_label(label)}:{padding} {value}")
-    doctor_guidance = cockpit_doctor_guidance(workspace)
-    if doctor_guidance:
-        typer.echo(doctor_guidance)
-    typer.echo("")
-    typer.echo(style("Press Enter (or Ctrl+C) to stop the cockpit.", "dim"))
-
-    # Silence uvicorn's own error logger so the friendly bind-failure
-    # message below is not preceded by a red traceback line. The
-    # access / info loggers stay at "warning" so legitimate startup
-    # warnings still surface.
-    log_config = {
-        "version": 1,
-        "disable_existing_loggers": False,
-        "loggers": {
-            "uvicorn":        {"level": "CRITICAL", "handlers": []},
-            "uvicorn.error":  {"level": "CRITICAL", "handlers": []},
-            "uvicorn.access": {"level": "CRITICAL", "handlers": []},
-        },
-    }
-    config = uvicorn.Config(
-        fastapi_app,
-        host=host,
-        port=port,
-        log_level="warning",
-        log_config=log_config,
-    )
-    server = uvicorn.Server(config)
-
-    # Carry exceptions from the daemon thread back to the main one so
-    # we can render a friendly message instead of letting uvicorn's
-    # default error path leak.
-    bind_error: list[BaseException] = []
-
-    def _serve() -> None:
-        try:
-            server.run()
-        except BaseException as exc:  # noqa: BLE001
-            bind_error.append(exc)
-
-    server_thread = threading.Thread(target=_serve, daemon=True)
-    server_thread.start()
-
-    # Wait for uvicorn to actually bind before launching the browser so
-    # the first GET does not race the server startup.
-    for _ in range(40):  # up to ~2s
-        if getattr(server, "started", False) or bind_error:
-            break
-        _time.sleep(0.05)
-
-    if bind_error:
-        bind_exc = bind_error[0]
-        bind_errno = getattr(bind_exc, "errno", None)
-        # WinError 10048 / EADDRINUSE / EACCES on the bind syscall.
-        is_port_collision = (
-            isinstance(bind_exc, OSError)
-            and (
-                getattr(bind_exc, "winerror", None) == 10048
-                or (isinstance(bind_errno, int) and bind_errno in (48, 98, 13))
-            )
-        )
-        if is_port_collision:
-            typer.echo(
-                f"{_cli_error('Port')} {port} is busy and the cockpit could not "
-                "bind to it. Common causes:\n"
-                f"  • a previous `agentops cockpit` is still "
-                "holding the socket (Windows TIME_WAIT, lasts up to "
-                "~2 min after Ctrl+C)\n"
-                "  • another local service is listening on the same "
-                "port\n"
-                "Fixes (pick one):\n"
-                f"  • wait ~2 minutes and re-run\n"
-                f"  • pick another port: agentops cockpit --port "
-                f"{port + 1}\n"
-                f"  • find the holder: PowerShell `Get-NetTCPConnection "
-                f"-LocalPort {port}`",
-                err=True,
-            )
-            raise typer.Exit(code=1)
-        typer.echo(f"{_cli_error('Failed to start cockpit')}: {bind_exc}", err=True)
-        raise typer.Exit(code=1)
-
-    try:
-        webbrowser.open(url, new=2)
-    except Exception:  # noqa: BLE001 - never fail cockpit on a browser launch issue
-        pass
-
-    try:
-        input()
-    except (EOFError, KeyboardInterrupt):
-        pass
-
-    typer.echo(_cli_warn("Stopping cockpit…"))
-    server.should_exit = True
-    server_thread.join(timeout=5)
 
 
 def main() -> None:

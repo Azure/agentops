@@ -112,12 +112,11 @@ response_fields:
   context: output.retrieval.chunks
 ```
 
-Telemetry import:
+Production trace import:
 
 ```powershell
-agentops telemetry validate prod-rag
-agentops telemetry preview prod-rag --rows 10
-agentops telemetry import prod-rag --apply
+agentops eval promote-traces --source traces.jsonl --max-rows 10
+agentops eval promote-traces --source traces.jsonl --apply
 ```
 
 When comparing this page with raw SDK examples, use these mappings:

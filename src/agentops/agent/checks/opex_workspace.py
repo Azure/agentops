@@ -397,7 +397,7 @@ def _check_results_dir_bloat(workspace: Path) -> List[Finding]:
 
     Results directories grow unboundedly by design - every CI run
     writes a new timestamped folder. Past ~50 runs that's just clutter,
-    inflates clone times, and makes the cockpit slow. The fix is
+    inflates clone times, and slows Doctor. The fix is
     either archival (move old runs to blob storage) or a rotation
     policy in CI.
     """
@@ -426,8 +426,8 @@ def _check_results_dir_bloat(workspace: Path) -> List[Finding]:
             summary=(
                 f"`.agentops/results/` holds {len(run_dirs)} run "
                 f"folders (threshold: {threshold}). Past this point "
-                "the directory mostly clutters clones, slows the "
-                "cockpit, and obscures the runs that actually "
+                "the directory mostly clutters clones, slows "
+                "Doctor, and obscures the runs that actually "
                 "matter."
             ),
             recommendation=(

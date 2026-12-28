@@ -23,10 +23,6 @@ from agentops.agent.checks.regression import run_regression_check
 from agentops.agent.checks.release_readiness import run_release_readiness_check
 from agentops.agent.checks.safety import run_safety_check
 from agentops.agent.checks.spec_conformance import run_spec_conformance_check
-from agentops.agent.llm_assist import run_llm_assist_check
-from agentops.agent.llm_assist._spec_rules import (
-    run_spec_implementation_gap_rule,
-)
 from agentops.agent.config import AgentConfig
 from agentops.agent.findings import Category, Finding, Severity
 from agentops.agent.sources.azure_monitor import (
@@ -186,16 +182,6 @@ def analyze(
         )
     )
     findings.extend(run_foundry_config_check(foundry))
-    findings.extend(
-        run_llm_assist_check(workspace, config.checks.llm_assist, foundry)
-    )
-    findings.extend(
-        run_spec_implementation_gap_rule(
-            workspace,
-            config.checks.llm_assist,
-            config.checks.operational_excellence.spec_conformance,
-        )
-    )
 
     allowed = _normalize_categories(categories)
     if allowed is not None:
