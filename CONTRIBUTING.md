@@ -68,7 +68,7 @@ These rules are critical to maintaining the project's architecture. PRs that vio
 | **No global state** | No singletons, module-level side effects, or hidden shared state. |
 | **Pydantic v2 schemas** | Every config file and output file must be validated by a model in `core/models.py`. |
 | **Exit codes are sacred** | `0` = pass, `2` = threshold failure, `1` = error. Do not change their meaning. |
-| **Local Cockpit only** | Keep `agentops cockpit` read-only and loopback-bound; cloud telemetry remains in Foundry and Azure Monitor. |
+| **Read-only Doctor** | Keep `agentops doctor` read-only. Runtime telemetry views stay in Foundry and Azure Monitor. |
 
 ### Where to Put New Code
 
@@ -119,6 +119,7 @@ When contributing to documentation:
 ## Changelog Convention
 
 We maintain [CHANGELOG.md](CHANGELOG.md) using the **Keep a Changelog** format and **Semantic Versioning**.
+The stable surface and the compatibility rules for 1.x are in [docs/stability.md](docs/stability.md). A change that breaks that surface needs a major release.
 
 Rules:
 

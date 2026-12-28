@@ -10,10 +10,6 @@ All findings live under :class:`Category.OPERATIONAL_EXCELLENCE` with
 the ``opex.spec_conformance.*`` id prefix. Deterministic rules emit
 ``info``/``warning`` only — never ``critical`` — because spec
 conformance is a soft signal.
-
-The companion opt-in LLM rule
-(``opex.spec_conformance.llm.implementation_gap``) lives in
-:mod:`agentops.agent.llm_assist._spec_rules`.
 """
 
 from __future__ import annotations

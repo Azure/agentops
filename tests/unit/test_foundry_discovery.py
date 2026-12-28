@@ -388,42 +388,6 @@ def test_successful_discovery_is_cached_in_process():
     assert fake_projects_mod.AIProjectClient.call_count == 1
 
 
-def test_telemetry_status_surfaces_discovery_reason_in_cockpit_tile(monkeypatch):
-    """The cockpit tile must include the actual failure reason so the
-    user does not have to dig through server logs to see why discovery
-    failed."""
-    monkeypatch.setenv(
-        "AZURE_AI_FOUNDRY_PROJECT_ENDPOINT",
-        "https://x.services.ai.azure.com/api/projects/cockpit-reason",
-    )
-    monkeypatch.delenv("APPLICATIONINSIGHTS_CONNECTION_STRING", raising=False)
-    monkeypatch.delenv("AGENTOPS_APPLICATIONINSIGHTS_CONNECTION_STRING", raising=False)
-    monkeypatch.delenv("AGENTOPS_OTLP_ENDPOINT", raising=False)
-
-    fake_telemetry = mock.MagicMock(spec=["get_application_insights_connection_string"])
-    fake_telemetry.get_application_insights_connection_string.side_effect = (
-        RuntimeError("simulated Foundry 401 Unauthorized")
-    )
-    fake_client = mock.MagicMock()
-    fake_client.telemetry = fake_telemetry
-    fake_projects_mod = mock.MagicMock()
-    fake_projects_mod.AIProjectClient.return_value = fake_client
-    fake_identity_mod = mock.MagicMock()
-
-    with mock.patch.dict(
-        "sys.modules",
-        {"azure.ai.projects": fake_projects_mod, "azure.identity": fake_identity_mod},
-    ):
-        from agentops.agent.cockpit import _telemetry_status
-        status = _telemetry_status()
-
-    assert status["enabled"] is False
-    assert status["source"] == "discovery_failed"
-    # The actionable reason text appears inline in the tile detail.
-    assert "401 Unauthorized" in status["detail"]
-    assert "Why:" in status["detail"]
-
-
 # ---------------------------------------------------------------------------
 # Target discovery (issue #457): discover_prompt_agents / discover_hosted_agents
 # / discover_model_deployments. All Azure SDK calls are mocked; the suite runs

@@ -76,7 +76,7 @@ jobs:
 
       - name: Install AgentOps Toolkit
         run: |
-          uv pip install --system "agentops-accelerator[cockpit]__AGENTOPS_INSTALL_SPEC__"
+          uv pip install --system "agentops-accelerator__AGENTOPS_INSTALL_SPEC__"
 
 __PR_INPUT_STEPS__
 
@@ -140,7 +140,7 @@ __PR_STAGE_FAILURE_STATUS__
 
       - name: Install AgentOps Toolkit
         run: |
-          uv pip install --system "agentops-accelerator[cockpit]__AGENTOPS_INSTALL_SPEC__"
+          uv pip install --system "agentops-accelerator__AGENTOPS_INSTALL_SPEC__"
 
 __PR_INPUT_STEPS__
 

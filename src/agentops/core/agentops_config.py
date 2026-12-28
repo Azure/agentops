@@ -345,7 +345,7 @@ class RubricConfig(BaseModel):
 class ObservabilityConfig(BaseModel):
     """Foundry observability readiness metadata.
 
-    The fields are read-only intent for Doctor, Cockpit, and release evidence.
+    The fields are read-only intent for Doctor and release evidence.
     AgentOps does not create Foundry portal resources from this block.
     """
 
@@ -666,7 +666,7 @@ class AgentOpsConfig(BaseModel):
         * ``"model:<deployment>"`` - a Foundry model deployment (raw model).
 
         When omitted, the workspace runs in *project-observability-only* mode:
-        Doctor, Cockpit, and project-level Azure discovery all work,
+        Doctor and project-level Azure discovery work,
         while evaluation commands (``eval run``, ``prompt pull``, azd eval
         paths) fail early with exit code 1 until a target is configured.
 
@@ -736,7 +736,7 @@ class AgentOpsConfig(BaseModel):
 
     ``dataset_kind`` / ``rubrics`` / ``observability``
         Optional Foundry observability metadata. These fields keep existing
-        single-turn evals working while letting Doctor, Cockpit, CI evidence, and
+        single-turn evals working while letting Doctor, CI evidence, and
         azd/Foundry recipes reason about multi-turn coverage and rubric gates.
     """
 
@@ -1142,7 +1142,7 @@ class AgentOpsConfig(BaseModel):
 NO_AGENT_TARGET_MESSAGE = (
     "no evaluation target is configured. Add an 'agent' value to "
     "agentops.yaml or re-run 'agentops init' (or pass --agent) to configure "
-    "one. Doctor and Cockpit run without a target."
+    "one. Doctor runs without a target."
 )
 
 

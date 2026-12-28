@@ -16,6 +16,51 @@ This format follows [Keep a Changelog](https://keepachangelog.com/) and adheres 
   record them. Failed or canceled runs exit with code `1` and show the report
   URL or the eval and run IDs. Cloud agent evaluations and local model
   evaluations keep their current behavior.
+- **Stability and versioning policy.** `docs/stability.md` lists the stable
+  1.x surface (CLI commands and flags, exit codes, `agentops.yaml` and
+  `agent.yaml` version 1, `results.json`, release evidence, and Doctor
+  finding ids), what can change in a minor release, and the deprecation
+  policy. `agentops mcp serve` is marked experimental.
+
+### Changed
+- **One install for everything.** Doctor's Azure dependencies
+  (`azure-monitor-query`, `azure-mgmt-cognitiveservices`,
+  `azure-mgmt-monitor`, `azure-mgmt-authorization`) are now part of the core
+  package. `pip install agentops-accelerator` gives the full Doctor. The
+  `[cockpit]` extra is gone. The install no longer pulls `fastapi`,
+  `uvicorn` or `markdown`.
+- **Faster installs with uv.** The README and docs now recommend
+  `uv tool install agentops-accelerator`. uv downloads packages in parallel.
+  In our measurement on a cold cache, it installed the package in 51 seconds
+  where pip took 469 seconds. The generated Azure DevOps deploy and scheduled
+  Doctor pipelines now install AgentOps with `uv pip install`. PR gate
+  templates keep the isolated pip install from #499.
+
+### Removed
+- **Local Cockpit.** The `agentops cockpit` command, its explain page, and
+  the localhost UI are removed. Use `agentops doctor` and `report.md` for
+  readiness, and the Foundry portal or Azure Monitor for runtime views.
+- **Doctor LLM assist.** The opt-in LLM-judged Doctor checks
+  (`responsible_ai.llm.*`, `opex.llm.bundle_coverage`,
+  `opex.spec_conformance.llm.*`) and the `checks.llm_assist` and
+  `checks.operational_excellence.spec_conformance.llm_assist` keys in
+  `.agentops/agent.yaml` are removed. Doctor checks are now all
+  deterministic. A config file that still sets these keys fails validation.
+- **Stale telemetry command docs.** References to `agentops telemetry
+  dashboard` and `agentops telemetry preview`, which no longer exist, are
+  removed from the docs.
+
+### Fixed
+- **Evaluator model is resolved from deployment metadata (#565).** Local
+  AI-assisted evaluators no longer guess the evaluator model from the
+  deployment alias alone. `AZURE_OPENAI_MODEL_NAME` (or `AZURE_AI_MODEL_NAME`)
+  still wins. Otherwise AgentOps reads the deployment's model from the Foundry
+  project with a read-only lookup, so an alias such as `agentops-eval` that
+  hosts `gpt-5-mini` gets reasoning-model parameters. When the lookup is not
+  possible, AgentOps falls back to the deployment name and prints one warning
+  that asks you to set `AZURE_OPENAI_MODEL_NAME`. A `max_tokens` versus
+  `max_completion_tokens` rejection now stops the run as an evaluator
+  configuration error (exit code `1`) instead of showing up as low scores.
 
 ## [0.16.3] - 2026-12-27
 

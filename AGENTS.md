@@ -1,6 +1,6 @@
 ## Solution Overview
 
-AgentOps Toolkit is a CLI, local Cockpit, and agent skills that help teams
+AgentOps Toolkit is a CLI and agent skills that help teams
 answer two release questions for Microsoft Foundry agents: can we ship it, and
 where is the proof? Foundry runs the agent. AgentOps proves the release is ready
 with standardized evaluation gates, readiness diagnostics, release evidence, and
@@ -13,8 +13,6 @@ The repository provides:
 - Native Foundry execution with cloud (OpenAI Evals API) and local fallback
 - A normalized output contract (`results.json`, `report.md`) for CI and PRs
 - A release evidence contract (`evidence.json`, `evidence.md`) for production promotion reviews
-- A local Cockpit (`agentops cockpit`) that links out to Foundry for runtime
-  observability and surfaces Doctor findings AgentOps handles end-to-end
 - A Doctor (`agentops doctor`) for readiness, regression, and OpEx checks
 - AI Landing Zone deployment readiness checks that connect official preflight,
   azd/Bicep workflow deployment, AgentOps eval gates, and private-network runner
@@ -49,13 +47,9 @@ Public CLI contract:
 - `agentops workflow analyze [--dir PATH] [--format text|markdown|json] [--out PATH]`
 - `agentops workflow generate [--force] [--dir PATH] [--kinds pr,dev,qa,prod,doctor] [--platform github|azure-devops] [--deploy-mode auto|placeholder|azd|prompt-agent] [--doctor-gate critical|warning|none]`
 - `agentops skills install [--platform copilot|claude] [--from SOURCE] [--prompt] [--force] [--dir PATH]`
-- `agentops mcp serve`
+- `agentops mcp serve` (experimental)
 - `agentops doctor [--workspace PATH] [--config PATH] [--out PATH] [--lookback-days N] [--severity-fail SEVERITY] [--evidence-pack] [--evidence-out PATH]`
 - `agentops doctor explain [--no-pager] [--format text|markdown|html] [--out PATH] [--open]`
-- `agentops cockpit [--host HOST] [--port PORT] [--workspace PATH] [--no-preflight]`
-- `agentops telemetry dashboard deploy [--dry-run] [--subscription ID] [--resource-group RG] [--workspace-id ID] [--name NAME] [--dir PATH]`
-- `agentops telemetry dashboard open [--print-url] [--subscription ID] [--resource-group RG] [--name NAME] [--dir PATH]`
-- `agentops telemetry dashboard export [--out PATH]`
 
 Exit code contract:
 - `0` = execution succeeded and all thresholds passed
@@ -128,8 +122,7 @@ src/
     │
     ├── cli/
     │   └── app.py                     # Typer CLI entry points (init, eval, report,
-    │                                   #  workflow, skills, mcp, doctor, cockpit,
-    │                                   #  explain)
+    │                                   #  workflow, skills, mcp, doctor, explain)
     │
     ├── core/
 │   ├── agentops_config.py         # Flat 1.0 `agentops.yaml` Pydantic model
@@ -141,7 +134,7 @@ src/
     ├── services/
     │   ├── initializer.py             # `agentops.yaml` + `.agentops/` scaffolding
     │   ├── setup_wizard.py            # azd-style interactive wizard (init flow)
-    │   ├── preflight.py               # Pre-flight checks shared by doctor / cockpit
+    │   ├── preflight.py               # Pre-flight checks used by doctor
     │   ├── skills.py                  # Coding agent skill installation
 │   ├── cicd.py                    # GitHub Actions / Azure DevOps templates
 │   ├── evidence_pack.py           # `doctor --evidence-pack` writer
@@ -158,17 +151,14 @@ src/
     │   ├── thresholds.py              # Threshold expression evaluation
     │   └── diagnostics.py             # Pipeline-level diagnostics
     │
-    ├── agent/                         # AgentOps Doctor + Cockpit
+    ├── agent/                         # AgentOps Doctor
     │   ├── analyzer.py                # Doctor analyzer (severity rollup)
-    │   ├── cockpit.py                 # FastAPI cockpit server (read-only UI)
     │   ├── history.py                 # `.agentops/agent/history.jsonl` writer/reader
     │   ├── report.py                  # Doctor Markdown report
-    │   ├── production_telemetry.py    # App Insights production card
     │   ├── checks/                    # Individual doctor checks (foundry config,
     │   │                              #  regression, opex, spec conformance, …)
     │   ├── sources/                   # Data sources (results history, Azure
     │   │                              #  resources, Azure Monitor, Foundry CP)
-    │   ├── llm_assist/                # Optional LLM-assisted findings
     │   └── knowledge/                 # WAF checklist + curated knowledge
     │
     ├── mcp/                           # MCP server (`agentops mcp serve`)
@@ -190,8 +180,6 @@ src/
         ├── waf-checklist.README.md
         ├── .gitignore                 # Seed workspace `.gitignore`
         ├── project.gitignore          # Seed project-root `.gitignore` snippet
-        ├── icon.png                   # Cockpit favicon
-        ├── foundry.svg                # Cockpit Foundry mark
         ├── skills/                    # Coding-agent skill templates
         ├── workflows/                 # GitHub Actions templates (PR + 3 deploys
         │                              #  + scheduled Doctor)
@@ -203,7 +191,7 @@ src/
 ```
 tests/
 ├── fixtures/                          # Shared fakes for evaluator + adapter flows
-├── integration/                       # End-to-end eval and cockpit flows
+├── integration/                       # End-to-end eval and CLI flows
 └── unit/                              # Pure-Python unit tests (no Azure creds)
 ```
 
@@ -211,7 +199,7 @@ Coverage highlights:
 - `core/` — `agentops.yaml` schema validation, config loader, evaluator inference
 - `pipeline/` — local + cloud runner, comparison, thresholds, reporter
 - `services/` — initializer, setup wizard, skills, CI/CD generators, preflight
-- `agent/` — Doctor checks, history rollup, cockpit endpoints, telemetry sources
+- `agent/` — Doctor checks, history rollup, telemetry sources
 - `cli/` — Typer command surface, explain pages, init banner + wizard
 - `utils/` — azd env bootstrap, dotenv loader, foundry discovery
 
@@ -376,6 +364,7 @@ default. Existing azd workspaces, or runs that pass `--azd-env`, use
 | `APPLICATIONINSIGHTS_CONNECTION_STRING` | App Insights for production telemetry |
 | `AZURE_OPENAI_ENDPOINT` | Auto-derived from project endpoint when absent |
 | `AZURE_OPENAI_DEPLOYMENT` | Default deployment for evaluators |
+| `AZURE_OPENAI_MODEL_NAME` | Model behind the evaluator deployment (for example `gpt-5-mini`). Wins over the read-only Foundry deployment lookup. |
 | `AZURE_OPENAI_API_VERSION` | OpenAI API version override |
 
 AgentOps-specific knobs use the `AGENTOPS_` prefix to avoid clashing with
@@ -487,7 +476,7 @@ Recommended default behavior:
 - Keep `core/` pure: no Azure SDK imports, no network calls, no FS writes
 - Put orchestration in `services/` (initializer, wizard, skills, cicd)
 - Put execution engines in `pipeline/` (runtime, cloud_runner, orchestrator)
-- Put Doctor and Cockpit in `agent/`
+- Put Doctor in `agent/`
 - Use `pathlib.Path` consistently; no raw string paths
 - Avoid module-level side effects and hidden global state
 - Lazy-import Azure SDKs from inside functions
@@ -510,8 +499,8 @@ Recommended default behavior:
 - Avoid passing explicit `api_version` into `get_openai_client()`
 - Keep Azure imports lazy
 - Preserve support for both cloud evaluation and local fallback
-- Doctor and Cockpit are **read-only by design** — they never create,
-  deploy, mutate, or delete cloud resources
+- Doctor is **read-only by design** — it never creates,
+  deploys, mutates, or deletes cloud resources
 
 ## Testing
 
@@ -555,7 +544,6 @@ Key source files:
 - `src/agentops/utils/azd_env.py` — `.azure/<env>/` filesystem helpers
 - `src/agentops/pipeline/runtime.py` — local evaluation runner
 - `src/agentops/pipeline/cloud_runner.py` — cloud evaluation runner
-- `src/agentops/agent/cockpit.py` — Cockpit FastAPI server
 - `src/agentops/agent/analyzer.py` — Doctor analyzer
 
 Most common local flow:
@@ -568,6 +556,5 @@ agentops eval analyze                  # inspect eval setup before first run
 agentops eval run                      # run evaluation
 agentops report generate               # regenerate report.md
 agentops doctor                        # readiness + risk + history
-agentops cockpit                       # localhost UI for the workspace
 python -m pytest tests/ -x -q          # full test suite
 ```

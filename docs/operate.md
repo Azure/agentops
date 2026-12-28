@@ -69,19 +69,16 @@ Generated production workflows append the evidence report to the run summary, so
 when a release blocks you can start from the critical and warning finding ids
 before opening the full artifact.
 
-## Cockpit
+## Runtime views
 
-The Cockpit is a local web UI for operating an agent day to day. It browses the
-Doctor findings that AgentOps owns end to end, and it deep-links out to Foundry
-and Azure Monitor for the runtime views those surfaces own.
+AgentOps does not ship its own runtime dashboard. Review the Doctor report and
+the evidence pack for the findings AgentOps owns end to end. For runtime views,
+go straight to the surfaces that own them:
 
-```bash
-agentops cockpit
-```
-
-Start the Cockpit from a configured workspace to review findings, open the
-evidence pack, and jump into the traces behind a finding. It reads the same
-signals as the Doctor, so what you see matches the gate.
+- The Foundry portal **Monitor**, **Evaluations**, and **Traces** pages for agent
+  health, evaluation runs, and the traces behind a finding.
+- Azure Monitor (Application Insights and Log Analytics) for telemetry queries,
+  alerts, and the [Foundry operations workbook](foundry-ops-workbook.md).
 
 ## Assurance and governance
 
@@ -148,11 +145,8 @@ Score readiness, prove the decision, and add assurance before you promote.
     agentops doctor explain
     ```
 
-4. Open the local Cockpit to browse findings and deep-link into Foundry and Azure Monitor.
-
-    ```bash
-    agentops cockpit
-    ```
+4. Open the Foundry portal (**Monitor**, **Evaluations**, **Traces**) or Azure
+   Monitor to inspect the runtime signals behind a finding.
 
 5. Add safety and red-team assurance before you promote.
 

@@ -159,7 +159,7 @@ def collect_azure_monitor(
         diagnostics["status"] = "skipped"
         diagnostics["reason"] = (
             "azure-monitor-query / azure-identity not installed "
-            "(install agentops-accelerator[cockpit])"
+            "(install agentops-accelerator)"
         )
         log.info("azure-monitor-query unavailable: %s", exc)
         return AzureMonitorPayload(diagnostics=diagnostics)
@@ -245,7 +245,7 @@ def collect_azure_monitor(
             )
         else:
             safety_response = client.query_resource(  # type: ignore[union-attr]
-                resource_id=app_insights_resource_id,
+                resource_id=app_insights_resource_id or "",
                 query=safety_kql,
                 timespan=None,
             )
@@ -286,7 +286,7 @@ def collect_azure_monitor(
             )
         else:
             tok_response = client.query_resource(  # type: ignore[union-attr]
-                resource_id=app_insights_resource_id,
+                resource_id=app_insights_resource_id or "",
                 query=token_kql,
                 timespan=None,
             )
@@ -321,7 +321,7 @@ def collect_azure_monitor(
             )
         else:
             rl_response = client.query_resource(  # type: ignore[union-attr]
-                resource_id=app_insights_resource_id,
+                resource_id=app_insights_resource_id or "",
                 query=rl_kql,
                 timespan=None,
             )
@@ -403,7 +403,7 @@ def _collect_application_insights_by_app_id(
         bearer = _acquire_application_insights_token()
     except ImportError as exc:
         diagnostics["status"] = "skipped"
-        diagnostics["reason"] = "azure-identity not installed (install agentops-accelerator[cockpit])"
+        diagnostics["reason"] = "azure-identity not installed (install agentops-accelerator)"
         log.info("azure-identity unavailable: %s", exc)
         return AzureMonitorPayload(diagnostics=diagnostics)
     except Exception as exc:  # pragma: no cover - network / auth errors

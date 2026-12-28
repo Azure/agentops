@@ -53,18 +53,18 @@ _PROJECT_MANAGED_IDENTITY_APPINSIGHTS_ERROR = (
 _NO_APPINSIGHTS_CONNECTION_ERROR = "No Application Insights connection found."
 
 
-# Per-process cache so the cockpit does not re-query Foundry on every
-# page load. Successful results are remembered for a long window
+# Per-process cache so repeated commands do not re-query Foundry on every
+# call. Successful results are remembered for a long window
 # (discovery rarely changes); failures are remembered for a short
-# window so transient blips do not pin the cockpit into the error
-# state across many reloads.
+# window so transient blips do not pin callers into the error
+# state across many calls.
 _SUCCESS_TTL_SECONDS = 30 * 60
 _FAILURE_TTL_SECONDS = 60
 _cache_lock = threading.Lock()
 _cache: dict[str, Tuple[float, Optional[str], Optional[str]]] = {}
 
 # Separate cache for target-discovery listings so re-prompting the init
-# wizard (or a cockpit refresh) does not re-hit Azure. Keyed by
+# wizard does not re-hit Azure. Keyed by
 # ``"<kind>:<endpoint>"``. Successful lookups (reason is None) are held for
 # the long window even when the list is empty (an empty project is a stable
 # fact); failures use the short window so transient blips clear quickly.
@@ -202,7 +202,7 @@ def check_foundry_project_reachable_with_reason(
     except ImportError:
         return (
             False,
-            "azure-ai-projects / azure-identity not installed in the cockpit's "
+            "azure-ai-projects / azure-identity not installed in this "
             "Python environment. Install with "
             "`pip install azure-ai-projects azure-identity`.",
         )
@@ -242,11 +242,11 @@ def resolve_appinsights_connection_with_reason(
     string and ``error_reason`` is ``None``. On failure, the
     connection string is ``None`` and ``error_reason`` is a short,
     user-actionable explanation suitable for surfacing in the
-    cockpit tile.
+    Doctor or pre-flight output.
 
     Successful results are cached in-process for 30 minutes; failure
     results for 60 seconds (so a transient Foundry hiccup does not
-    pin the cockpit into the error state for half an hour).
+    pin callers into the error state for half an hour).
     """
     if not project_endpoint:
         return None, "no AZURE_AI_FOUNDRY_PROJECT_ENDPOINT set"
@@ -261,7 +261,7 @@ def resolve_appinsights_connection_with_reason(
     except ImportError:
         reason = (
             "azure-ai-projects / azure-identity not installed in the "
-            "cockpit's Python environment. Install with "
+            "current Python environment. Install with "
             "`pip install azure-ai-projects azure-identity`."
         )
         log.debug(reason)
@@ -355,7 +355,7 @@ def resolve_appinsights_connection(project_endpoint: str) -> Optional[str]:
 
     Returns ``None`` on any failure. See
     :func:`resolve_appinsights_connection_with_reason` for the
-    diagnostic-aware variant used by the cockpit.
+    diagnostic-aware variant used by pre-flight and Doctor.
     """
     conn, _ = resolve_appinsights_connection_with_reason(project_endpoint)
     return conn
@@ -382,7 +382,7 @@ def resolve_appinsights_resource_id_with_reason(
         from azure.identity import DefaultAzureCredential
     except ImportError:
         reason = (
-            "azure-ai-projects / azure-identity not installed in the cockpit's "
+            "azure-ai-projects / azure-identity not installed in this "
             "Python environment. Install with "
             "`pip install azure-ai-projects azure-identity`."
         )
@@ -732,3 +732,72 @@ def discover_model_deployments(
 ) -> Tuple[List[DiscoveredTarget], Optional[str]]:
     """Discover Foundry model deployments addressable as ``model:<name>``."""
     return _discover(project_endpoint, "model", _collect_model_deployments)
+
+
+def _summarize_deployment_lookup_exception(exc: Exception, deployment: str) -> str:
+    text = str(exc)
+    lower = text.lower()
+    status = getattr(exc, "status_code", None)
+    if status is None:
+        status = getattr(getattr(exc, "response", None), "status_code", None)
+    name = type(exc).__name__
+    if name == "ResourceNotFoundError" or status == 404:
+        return f"deployment {deployment!r} was not found in the Foundry project"
+    permission_markers = (
+        "forbidden",
+        "authorizationfailed",
+        "does not have authorization",
+        "permissiondenied",
+    )
+    if status == 403 or any(marker in lower for marker in permission_markers):
+        return (
+            "the signed-in identity cannot read deployments in the Foundry "
+            "project. Grant read access to the project, for example the "
+            "Azure AI User role"
+        )
+    if (
+        name in {"ClientAuthenticationError", "CredentialUnavailableError"}
+        or "defaultazurecredential failed to retrieve a token" in lower
+    ):
+        return (
+            "authentication to the Foundry project failed. Run `az login` "
+            "or configure a workload identity"
+        )
+    snippet = text.splitlines()[0].strip() if text else name
+    if len(snippet) > 220:
+        snippet = snippet[:217] + "..."
+    return f"deployment lookup failed ({name}: {snippet})"
+
+
+def lookup_deployment_model_name(
+    project_endpoint: Optional[str],
+    deployment: Optional[str],
+) -> Tuple[Optional[str], Optional[str]]:
+    """Return ``(model_name, None)`` or ``(None, reason)`` for one deployment.
+
+    Read-only lookup through the Foundry project data plane
+    (``AIProjectClient.deployments.get``). It never raises. The reason is a
+    short plain-English explanation suitable for a user-facing warning.
+    """
+    if not deployment:
+        return None, "no evaluator deployment is configured"
+    if not project_endpoint:
+        return None, "no Foundry project endpoint is configured"
+    client, reason = _build_project_client(project_endpoint)
+    if client is None:
+        return None, reason
+    deployments = getattr(client, "deployments", None)
+    getter = getattr(deployments, "get", None) if deployments is not None else None
+    if not callable(getter):
+        return None, (
+            "this azure-ai-projects build cannot read deployments "
+            "(no deployments.get accessor)"
+        )
+    try:
+        record = getter(deployment)
+    except Exception as exc:  # noqa: BLE001
+        return None, _summarize_deployment_lookup_exception(exc, deployment)
+    model = _attr(record, "model_name", "model")
+    if not isinstance(model, str) or not model.strip():
+        return None, f"deployment {deployment!r} metadata did not include a model name"
+    return model.strip(), None

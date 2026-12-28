@@ -112,12 +112,11 @@ response_fields:
   context: output.retrieval.chunks
 ```
 
-Telemetry import:
+Production trace import:
 
 ```powershell
-agentops telemetry validate prod-rag
-agentops telemetry preview prod-rag --rows 10
-agentops telemetry import prod-rag --apply
+agentops eval promote-traces --source traces.jsonl --max-rows 10
+agentops eval promote-traces --source traces.jsonl --apply
 ```
 
 When comparing this page with raw SDK examples, use these mappings:
@@ -144,6 +143,40 @@ When comparing this page with raw SDK examples, use these mappings:
 Quality judges need a judge model deployment. Set
 `AZURE_OPENAI_DEPLOYMENT` or `AZURE_AI_MODEL_DEPLOYMENT_NAME` when local or
 cloud evaluation needs one.
+
+### Evaluator model resolution
+
+Reasoning models such as `gpt-5`, `o1`, `o3`, and `o4` need
+`max_completion_tokens` instead of `max_tokens`. A deployment name is only an
+alias, so a deployment called `agentops-eval` can host `gpt-5-mini`. Local
+evaluation resolves the model behind the judge deployment in this order:
+
+1. `AZURE_OPENAI_MODEL_NAME` (or `AZURE_AI_MODEL_NAME`). When it is set it
+   always wins and AgentOps does not look up any metadata.
+2. A read-only lookup of the deployment in the Foundry project, through
+   `AZURE_AI_FOUNDRY_PROJECT_ENDPOINT` or `project_endpoint:`. The signed-in
+   identity needs read access to the Foundry project, for example the
+   **Azure AI User** role. The result is cached for the rest of the run.
+3. The deployment name itself, as a heuristic. AgentOps uses this only when
+   the lookup cannot run (no project endpoint, missing permission,
+   authentication failure, or deployment not found). It prints one warning
+   that tells you to set `AZURE_OPENAI_MODEL_NAME`.
+
+Set `AZURE_OPENAI_MODEL_NAME` when you want a fixed answer with no lookup, for
+example in CI identities that cannot read the Foundry project.
+
+### Troubleshooting `max_tokens`
+
+If a run stops with `Unsupported parameter: 'max_tokens' is not supported with
+this model. Use 'max_completion_tokens' instead.`, the judge deployment hosts a
+reasoning model that AgentOps did not detect. AgentOps reports this as an
+evaluator configuration error and exits with code `1`. It is not a quality
+regression. Set the real model name and re-run:
+
+```powershell
+$env:AZURE_OPENAI_MODEL_NAME = "gpt-5-mini"
+agentops eval run
+```
 
 ## Safety
 

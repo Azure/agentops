@@ -44,7 +44,7 @@ __PR_VARIABLE_GUARD__
 
           - bash: |
               python -I -m pip --isolated install --upgrade pip
-              python -I -m pip --isolated install "agentops-accelerator[cockpit]__AGENTOPS_INSTALL_SPEC__"
+              python -I -m pip --isolated install "agentops-accelerator__AGENTOPS_INSTALL_SPEC__"
             displayName: Install AgentOps Toolkit
 
 __PR_INPUT_TASKS__

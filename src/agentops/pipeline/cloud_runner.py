@@ -89,7 +89,7 @@ class CloudRunResult:
     #: or the download failed (in which case orchestrator falls back to
     #: a thin RunResult that just records the portal URL).
     output_items: List[Dict[str, Any]] = field(default_factory=list)
-    #: Dataset lineage and submission mode recorded for reports/Cockpit.
+    #: Dataset lineage and submission mode recorded for reports.
     dataset: Dict[str, Any] = field(default_factory=dict)
     #: What Foundry evaluated: ``{"kind": "agent", "type": "azure_ai_agent",
     #: "name", "version"}`` or ``{"kind": "model", "type": "azure_ai_model",
